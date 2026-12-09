@@ -81,6 +81,73 @@ describe('migrateSnapshot', () => {
   });
 });
 
+/** Every field of every table set, optional ones included (keep in step with schema.ts). */
+function fullSnapshot(): Snapshot {
+  const b = (id: string) => ({ id, createdAt: 10, updatedAt: 20, deletedAt: null });
+  return {
+    schemaVersion: 1,
+    exportedAt: 99,
+    roasters: [{ ...b('r1'), name: 'Onyx', location: 'Rogers, AR', website: 'https://onyx.example' }],
+    places: [
+      { ...b('p1'), kind: 'cafe', name: 'Prufrock', city: 'London', roasterId: 'r1' },
+      { ...b('p2'), deletedAt: 30, kind: 'home', name: 'Home', city: 'Leeds', roasterId: null },
+    ],
+    beans: [{
+      ...b('b1'), roasterId: 'r1', name: 'Geometry', origin: 'Ethiopia', process: 'anaerobic', variety: 'Heirloom',
+      roastLevel: 'medium-light', roastDate: '2026-11-30', roasterNotes: 'jasmine', photoIds: ['ph1'], wouldRebuy: true,
+      onHand: true, whereToBuy: 'onyx.example/shop', personalNotes: 'lovely as a flat white',
+    }],
+    drinks: [
+      {
+        ...b('d1'), at: 1234, placeId: 'p1', drinkType: 'Flat white', beanId: 'b1', unknownBeanLabel: 'house blend',
+        milk: 'oat', sliders: { acidity: 3, sweetness: 7, body: 6, bitterness: 0 }, flavourTags: ['berry', 'cocoa'],
+        notes: 'great', rating: 4.5, photoId: 'ph1',
+      },
+      {
+        ...b('d2'), at: 1235, placeId: 'p2', drinkType: 'Espresso', beanId: null, unknownBeanLabel: 'mystery',
+        milk: 'none', sliders: { acidity: null, sweetness: null, body: null, bitterness: null }, flavourTags: [],
+        notes: '', rating: 0.5, photoId: null,
+      },
+    ],
+    photos: [{ ...b('ph1'), driveFileId: 'drive-1', width: 1200, height: 900, bytes: 180_000 }],
+    options: [{ ...b('o1'), kind: 'flavourTag', value: 'berry', parent: 'Fruity', hasMilk: false, hidden: true, order: 3 }],
+    favourites: [{ ...b('f1'), drinkType: 'Flat white', beanId: 'b1', rank: 2 }],
+  };
+}
+
+describe('full-field round trip', () => {
+  it('every field of every table survives JSON → migrateSnapshot → applySnapshot → exportSnapshot', async () => {
+    const fixture = fullSnapshot();
+    const migrated = migrateSnapshot(JSON.parse(JSON.stringify(fixture)));
+    expect(migrated).toEqual(fixture);
+    const db = freshDb();
+    await applySnapshot(db, migrated);
+    expect(await exportSnapshot(db, 99)).toEqual(fixture);
+  });
+
+  it('the fixture really sets every optional field (guards the guard)', () => {
+    const f = fullSnapshot();
+    const some = <T,>(rows: T[], k: keyof T) => rows.some((r) => r[k] !== undefined && r[k] !== null);
+    for (const k of ['location', 'website'] as const) expect(some(f.roasters, k)).toBe(true);
+    for (const k of ['city', 'roasterId'] as const) expect(some(f.places, k)).toBe(true);
+    for (const k of ['variety', 'roastDate', 'whereToBuy', 'personalNotes'] as const) expect(some(f.beans, k)).toBe(true);
+    for (const k of ['unknownBeanLabel', 'milk', 'photoId'] as const) expect(some(f.drinks, k)).toBe(true);
+    for (const k of ['parent', 'hasMilk'] as const) expect(some(f.options, k)).toBe(true);
+  });
+
+  it('unknown record fields (from a newer app on the same schema) pass through instead of being stripped', async () => {
+    const fixture = fullSnapshot() as unknown as Record<string, Record<string, unknown>[]>;
+    for (const t of SYNCED_TABLES) fixture[t] = fixture[t].map((r) => ({ ...r, futureField: { x: 1 } }));
+    const migrated = migrateSnapshot(JSON.parse(JSON.stringify(fixture)));
+    for (const t of SYNCED_TABLES) {
+      for (const r of migrated[t]) expect((r as unknown as Record<string, unknown>).futureField).toEqual({ x: 1 });
+    }
+    const db = freshDb();
+    await applySnapshot(db, migrated);
+    expect(await exportSnapshot(db, 99)).toEqual(fixture);
+  });
+});
+
 describe('applySnapshot', () => {
   it('applySnapshot does not overwrite a newer local record', async () => {
     const db = freshDb();
