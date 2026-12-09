@@ -792,8 +792,8 @@ a.save { display: flex; align-items: center; justify-content: center; text-decor
 .bean-edit .toggles { margin-bottom: 8px; }
 
 /* profile (screens.html #profile) */
-.seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 4px var(--pad-x) 18px; padding: 3px; border: 1px solid var(--line); border-radius: 12px; }
-.seg button { min-height: 40px; border: 0; background: none; border-radius: 9px; cursor: pointer; font-size: 14px; color: var(--mute); }
+.seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 4px var(--pad-x) 18px; padding: 2px; border: 1px solid var(--line); border-radius: 12px; }
+.seg button { min-height: var(--tap); border: 0; background: none; border-radius: 9px; cursor: pointer; font-size: 14px; color: var(--mute); }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); font-weight: 500; }
 .headline { font: 400 30px/1.12 var(--font-display); margin: 4px var(--pad-x) 18px; text-wrap: balance; }
 .headline em { color: var(--accent); font-style: italic; }
