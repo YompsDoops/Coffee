@@ -1,7 +1,11 @@
 import { useAppUpdate } from '../../pwa/update';
 import { useSync } from '../../sync/SyncProvider';
 
-export const NEWER_SCHEMA_COPY = 'Your journal was updated by a newer version of this app. Reload to update.';
+const NEWER_SCHEMA_LEAD = 'Your journal was updated by a newer version of this app.';
+/** No update downloaded yet: a standalone PWA has no reload button, so say what actually works. */
+export const NEWER_SCHEMA_COPY = `${NEWER_SCHEMA_LEAD} Close and reopen the app to update.`;
+/** The new version is already waiting: tapping the banner switches to it. */
+export const NEWER_SCHEMA_WAITING_COPY = `${NEWER_SCHEMA_LEAD} Tap to update.`;
 export const ERROR_COPY = 'Sync failed — tap to retry';
 
 /** A message as a bold lead and the rest, e.g. "**Tap to sync** · 2 unsynced". */
@@ -16,7 +20,7 @@ export function SyncBanner() {
   let message: Message | null = null;
   let tappable = false;
   if (lastResult?.status === 'newer-schema') {
-    message = { lead: NEWER_SCHEMA_COPY, rest: '' };
+    message = { lead: update.waiting ? NEWER_SCHEMA_WAITING_COPY : NEWER_SCHEMA_COPY, rest: '' };
     // When the new version has already been downloaded, tapping the banner switches to it.
     tappable = update.waiting;
   } else if (lastResult?.status === 'error') {

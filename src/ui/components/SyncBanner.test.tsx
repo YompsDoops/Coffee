@@ -112,8 +112,9 @@ describe('SyncBanner', () => {
     drive.journal = { fileId: 'j', content: { schemaVersion: 2 } };
     setup(db, fakeAuth({ valid: true }), drive);
     expect(await screen.findByRole('status')).toHaveTextContent(
-      'Your journal was updated by a newer version of this app. Reload to update.',
+      'Your journal was updated by a newer version of this app. Close and reopen the app to update.',
     );
+    expect(screen.queryByRole('button')).toBeNull(); // nothing to tap until the new version is downloaded
     expect(drive.calls.writeJournal).toBe(0);
   });
 
@@ -130,7 +131,7 @@ describe('SyncBanner', () => {
         </SyncProvider>
       </AppUpdateContext.Provider>,
     );
-    fireEvent.click(await screen.findByRole('button', { name: /Reload to update/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Tap to update/ }));
     expect(apply).toHaveBeenCalledOnce();
     expect(drive.calls.writeJournal).toBe(0);
   });
