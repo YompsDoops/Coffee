@@ -19,15 +19,14 @@ export function useFileUrl(file: File | null): string | null {
 
 /**
  * A dashed "add a photo" tile (as on the bean page strip). Once a photo is chosen it shows a
- * thumbnail with Remove. `capture` opens the back camera directly (bag photos).
+ * thumbnail with Remove. No `capture` attribute (R19): Android offers the camera or the gallery.
  */
-export function PhotoInput({ label, alt, removeLabel, value, onChange, capture = false }: {
+export function PhotoInput({ label, alt, removeLabel, value, onChange }: {
   label: string;
   alt: string;
   removeLabel: string;
   value: PhotoValue;
   onChange: (file: File | null) => void;
-  capture?: boolean;
 }) {
   const fileUrl = useFileUrl(value instanceof File ? value : null);
   const savedUrl = usePhotoUrl(typeof value === 'string' ? value : null);
@@ -50,7 +49,6 @@ export function PhotoInput({ label, alt, removeLabel, value, onChange, capture =
           className="sr-only"
           type="file"
           accept="image/*"
-          {...(capture ? { capture: 'environment' as const } : {})}
           onChange={(e) => {
             const f = e.target.files?.[0];
             e.target.value = '';

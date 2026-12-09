@@ -1,4 +1,7 @@
-/** A dashed camera tile that picks one photo (the back camera on a phone). */
+/**
+ * A dashed camera tile that picks one photo. No `capture` attribute (R19): Android then offers the
+ * camera or the gallery, so a photo taken earlier (e.g. at a café) can be attached.
+ */
 export function AddPhoto({ label, onFile, className = 'add', text }: {
   label: string;
   onFile: (file: File) => void;
@@ -9,7 +12,7 @@ export function AddPhoto({ label, onFile, className = 'add', text }: {
   return (
     <label className={className}>
       <input
-        className="sr-only" type="file" accept="image/*" capture="environment" aria-label={label}
+        className="sr-only" type="file" accept="image/*" aria-label={label}
         onChange={(e) => {
           const f = e.target.files?.[0];
           e.target.value = '';

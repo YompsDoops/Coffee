@@ -192,7 +192,7 @@ function NewBeanForm({ value, roasters, onChange }: {
   return (
     <div className="bean bean--form">
       <PhotoInput
-        label="Bag photo" alt="Your photo of the bag" removeLabel="Remove bag photo" capture value={value.photo}
+        label="Bag photo" alt="Your photo of the bag" removeLabel="Remove bag photo" value={value.photo}
         onChange={(photo) => onChange({ ...value, photo })}
       />
       <div className="bean__fields">
