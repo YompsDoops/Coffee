@@ -1,0 +1,64 @@
+/* Approved design tokens — style E "Refined" (owner approved 2026-12-09).
+   Source mockups: docs/design/directions.html (Log a drink, tab E) and docs/design/screens.html.
+   Do not change without the owner. See docs/design/DECISIONS.md. */
+:root {
+  color-scheme: dark;
+
+  /* ground and ink */
+  --page: #0b0a09;          /* behind the app on wide screens */
+  --bg: #110f0e;            /* app background, espresso-black */
+  --card: #171412;          /* cards, diary pages, inputs */
+  --card-edge: #221e1b;     /* card border */
+  --ink: #f3eee6;           /* text; also the cream fill of selected controls and primary buttons */
+  --on-ink: #15120f;        /* text on cream */
+  --mute: #8f887e;          /* labels, secondary text */
+  --line: #2b2724;          /* hairlines, unselected chip borders, slider track, empty stars */
+  --line-strong: #3a3531;   /* textarea border, dashed "add" tiles */
+  --hand: #eadcc4;          /* handwritten notes */
+  --accent: #f0883e;        /* stars, the single highlight (top bar, #1 rank, Try link) */
+
+  /* taste colours (sliders, radar wedges and dots, legends) */
+  --taste-acidity: #e0457b;
+  --taste-sweetness: #e39a26;
+  --taste-body: #cf7d3f;
+  --taste-bitterness: #b8473d;
+
+  /* flavour families (tags: background = colour 22–24%, text = colour 45% + white, selected border 70%) */
+  --fl-fruity: #e0457b;
+  --fl-floral: #9b6bd6;
+  --fl-sweet: #e39a26;
+  --fl-nutty: #a86a45;
+  --fl-spices: #c8553d;
+  --fl-roasted: #8a7563;
+  --fl-green: #6f9a5b;
+  --fl-sour: #c2ae16;
+  --fl-other: #8f887e;
+
+  /* type */
+  --font-ui: 'Geist', system-ui, sans-serif;            /* 15px/1.45 body; labels 13px mute */
+  --font-display: 'Instrument Serif', Georgia, serif;   /* titles, names, every number; weight 400 only */
+  --font-hand: 'Caveat', 'Segoe Print', cursive;        /* the owner's own notes, 24px/28px on 28px ruled lines */
+  --fs-h1: 42px;            /* screen titles, line-height 1 */
+  --fs-hero: 46px;          /* bean / guide name on its page */
+  --fs-entry: 28px;         /* diary entry drink type */
+  --fs-bean: 34px;          /* bean name on Log a drink */
+  --fs-num: 22px;           /* slider values, ratings in lists */
+
+  /* shape and space */
+  --r-chip: 8px;
+  --r-tag: 6px;
+  --r-input: 12px;
+  --r-card: 16px;
+  --r-button: 14px;
+  --pad-x: 20px;            /* screen side padding; cards sit at 14px */
+  --tap: 44px;              /* minimum tap target */
+
+  /* depth */
+  --shadow-bag: 0 14px 30px #00000080, 0 0 0 1px #ffffff14;
+  --shadow-float: 0 10px 30px #000000aa;
+
+  /* motion */
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --dur: 200ms;
+}
+@media (prefers-reduced-motion: reduce) { :root { --dur: 0ms; } }
