@@ -138,4 +138,17 @@ describe('favourites', () => {
     await deleteBean(db, a.id);
     expect((await listFavourites(db)).map((f) => f.id)).toEqual(['f-b']);
   });
+  it('moveFavourite between equal-rank neighbours renumbers and lands at the target index', async () => {
+    const { db, mk } = await setup();
+    const a = await mk('A'); const b = await mk('B'); const c = await mk('C');
+    // Two devices each added a favourite offline: both got rank 1.
+    const row = (id: string, beanId: string, rank: number) =>
+      ({ id, createdAt: 1, updatedAt: 1, deletedAt: null, drinkType: 'latte', beanId, rank });
+    await db.favourites.bulkPut([row('f-a', a.id, 1), row('f-b', b.id, 1), row('f-c', c.id, 2)]);
+    await moveFavourite(db, 'f-c', 1);
+    expect((await listFavourites(db)).map((f) => f.id)).toEqual(['f-a', 'f-c', 'f-b']);
+    expect((await listFavourites(db)).map((f) => f.rank)).toEqual([1, 2, 3]);
+    await moveFavourite(db, 'f-b', 0);
+    expect((await listFavourites(db)).map((f) => f.id)).toEqual(['f-b', 'f-a', 'f-c']);
+  });
 });

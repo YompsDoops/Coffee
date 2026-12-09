@@ -22,7 +22,11 @@ function groupByType(drinks: Drink[]): BestAs[] {
 const byAvgNCount = (a: BestAs, b: BestAs) =>
   b.avg - a.avg || b.n - a.n || a.drinkType.localeCompare(b.drinkType);
 
-function sliderAvg(drinks: Drink[]): SliderAvg {
+/** The drink type these drinks rate best as (highest average, then most drinks), or null with no drinks. */
+export const bestAs = (drinks: Drink[]): BestAs | null => groupByType(drinks).sort(byAvgNCount)[0] ?? null;
+
+/** Mean of each taste slider over the drinks that set it (null when none did). */
+export function sliderAvg(drinks: Drink[]): SliderAvg {
   const out = { acidity: null, sweetness: null, body: null, bitterness: null } as SliderAvg;
   for (const k of SLIDERS) {
     const vals = drinks.map((d) => d.sliders[k]).filter((v): v is number => typeof v === 'number');
@@ -48,10 +52,9 @@ export async function listCupboard(db: JournalDB, now: number = Date.now()): Pro
   const live = drinks.filter((d) => d.deletedAt === null && d.beanId);
   const items = beans.filter((b) => b.onHand).map((b) => {
     const ds = live.filter((d) => d.beanId === b.id);
-    const bestAs = groupByType(ds).sort(byAvgNCount)[0] ?? null;
     const lastAt = ds.reduce((m, d) => Math.max(m, d.at), -Number.MAX_VALUE);
     const tryNext = suggestDrink({ bean: b, myAvg: sliderAvg(ds), triedTypes: ds.map((d) => d.drinkType) });
-    return { item: { ...b, daysSinceRoast: wholeDaysSince(b.roastDate, now), bestAs, tryNext } as CupboardItem, lastAt };
+    return { item: { ...b, daysSinceRoast: wholeDaysSince(b.roastDate, now), bestAs: bestAs(ds), tryNext } as CupboardItem, lastAt };
   });
   return items
     .sort((a, b) => b.lastAt - a.lastAt || a.item.name.localeCompare(b.item.name))
@@ -137,12 +140,22 @@ export async function moveFavourite(db: JournalDB, id: ID, toIndex: number): Pro
     const i = Math.max(0, Math.min(toIndex, others.length));
     const prev = others[i - 1];
     const next = others[i];
+    const now = Date.now();
     let rank: number;
     if (prev && next) rank = (prev.rank + next.rank) / 2;
     else if (prev) rank = prev.rank + 1;
     else if (next) rank = next.rank - 1;
     else return;
-    await db.favourites.put({ ...moving, rank, updatedAt: Date.now() });
+    if (prev && next && !(rank > prev.rank && rank < next.rank)) {
+      // Neighbours share a rank (two devices added favourites offline) or sit on adjacent floats:
+      // no distinct midpoint, so renumber everyone 1..n in the new order.
+      const ordered = [...others.slice(0, i), moving, ...others.slice(i)];
+      for (const [k, f] of ordered.entries()) {
+        if (f.rank !== k + 1 || f === moving) await db.favourites.put({ ...f, rank: k + 1, updatedAt: now });
+      }
+      return;
+    }
+    await db.favourites.put({ ...moving, rank, updatedAt: now });
   });
 }
 

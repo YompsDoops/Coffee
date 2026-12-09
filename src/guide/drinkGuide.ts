@@ -121,27 +121,48 @@ export function findGuideDrink(name: string): GuideDrink | undefined {
 const HIGH = 6;
 const LOW = 4;
 
-function familyHit(family: string, notes: string): boolean {
-  if (notes.includes(family.toLowerCase())) return true;
-  return (FLAVOURS[family] ?? []).some((t) => notes.includes(t.toLowerCase()));
+/** The roaster's-notes words that put a bean in `family` (the family name itself or its sub-tags). */
+export function familyMatches(family: string, notes: string): string[] {
+  const n = notes.toLowerCase();
+  const hits = [family, ...(FLAVOURS[family] ?? [])].filter((t) => n.includes(t.toLowerCase()));
+  // "dark chocolate" also contains "chocolate": keep the longer word only.
+  return hits.filter((t) => !hits.some((o) => o !== t && o.includes(t)));
+}
+
+export interface SuitSignals {
+  roast: boolean;
+  process: boolean;
+  /** Per matched flavour family, the words in the roaster's notes that matched it. */
+  families: { family: string; words: string[] }[];
+  /** Leanings the owner's averages meet, with the average. */
+  leanings: { key: keyof Sliders; dir: 'high' | 'low'; value: number }[];
+}
+
+/** What makes `d` suit this bean: the signals `suggestDrink` scores. */
+export function suitSignals(d: GuideDrink, input: { bean: Bean; myAvg: SliderAvg }): SuitSignals {
+  const { bean, myAvg } = input;
+  const leanings: SuitSignals['leanings'] = [];
+  for (const [key, dir] of Object.entries(d.suits.leaning) as [keyof Sliders, 'high' | 'low'][]) {
+    const value = myAvg[key];
+    if (value !== null && (dir === 'high' ? value >= HIGH : value <= LOW)) leanings.push({ key, dir, value });
+  }
+  return {
+    roast: d.suits.roast.includes(bean.roastLevel),
+    process: d.suits.process.includes(bean.process),
+    families: d.suits.families
+      .map((family) => ({ family, words: familyMatches(family, bean.roasterNotes) }))
+      .filter((f) => f.words.length > 0),
+    leanings,
+  };
 }
 
 export function suggestDrink(input: { bean: Bean; myAvg: SliderAvg; triedTypes: string[] }): GuideDrink {
-  const { bean, myAvg } = input;
   const tried = new Set(input.triedTypes.map((t) => t.trim().toLowerCase()));
-  const notes = bean.roasterNotes.toLowerCase();
   let best = DRINK_GUIDE[0];
   let bestScore = -Infinity;
   for (const d of DRINK_GUIDE) {
-    let score = 0;
-    if (d.suits.roast.includes(bean.roastLevel)) score += 2;
-    if (d.suits.process.includes(bean.process)) score += 1;
-    for (const f of d.suits.families) if (familyHit(f, notes)) score += 1;
-    for (const [k, dir] of Object.entries(d.suits.leaning) as [keyof Sliders, 'high' | 'low'][]) {
-      const v = myAvg[k];
-      if (v === null) continue;
-      if (dir === 'high' ? v >= HIGH : v <= LOW) score += 1;
-    }
+    const s = suitSignals(d, input);
+    let score = (s.roast ? 2 : 0) + (s.process ? 1 : 0) + s.families.length + s.leanings.length;
     if (tried.has(d.name)) score -= 5;
     if (score > bestScore) { best = d; bestScore = score; }
   }
