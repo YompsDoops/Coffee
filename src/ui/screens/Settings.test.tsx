@@ -63,6 +63,35 @@ describe('Settings', () => {
     expect(auth.valid).toBe(false);
   });
 
+  it('disconnect forgets the cached Drive folder and journal ids', async () => {
+    await db.meta.bulkPut([
+      { key: 'drive.folderId', value: 'f' }, { key: 'drive.photosFolderId', value: 'p' }, { key: 'drive.journalFileId', value: 'j' },
+    ]);
+    const auth = fakeAuth({ valid: false, signedInBefore: true }); // no silent sync on mount
+    const before = await db.meta.count();
+    renderAt('/settings', auth);
+    expect(await db.meta.count()).toBe(before);
+    fireEvent.click(await screen.findByRole('button', { name: /Disconnect/ }));
+    await screen.findByRole('button', { name: 'Connect' });
+    await waitFor(async () => {
+      const keys = (await db.meta.toArray()).map((m) => m.key);
+      expect(keys.filter((k) => k.startsWith('drive.'))).toEqual([]);
+    });
+  });
+
+  it('shows the sync error details under the error row', async () => {
+    const auth = fakeAuth({ valid: true });
+    const drive = new FakeDrive();
+    drive.fail('ensureFolders', new Error("The Google Drive API isn't turned on for your Google Cloud project."));
+    render(
+      <SyncProvider db={db} auth={auth} drive={drive}>
+        <MemoryRouter><Settings /></MemoryRouter>
+      </SyncProvider>,
+    );
+    expect(await screen.findByText(/Sync failed/)).toBeInTheDocument();
+    expect(screen.getByText(/Google Drive API isn't turned on/)).toBeInTheDocument();
+  });
+
   it('after Disconnect, a remounted screen still shows Connect, not Connected', async () => {
     const auth = fakeAuth({ valid: true });
     const tree = (

@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import type { OptionRecord } from '../../db/schema';
 import { downloadBackup, importBackup } from '../../sync/backupFile';
 import { useSync } from '../../sync/SyncProvider';
+import { forgetDriveLocation } from '../../sync/syncEngine';
 import { NEWER_SCHEMA_COPY } from '../components/SyncBanner';
 
 const APP_VERSION = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '';
@@ -48,7 +49,7 @@ function Section(props: { title: string; children: ReactNode }) {
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 function DriveSection() {
-  const { auth, lastResult, lastSyncAt, pending, syncing, syncNow } = useSync();
+  const { auth, db, lastResult, lastSyncAt, pending, syncing, syncNow } = useSync();
   const [, rerender] = useState(0); // signOut changes auth state, not React state
   if (!auth.configured) {
     return (
@@ -64,6 +65,8 @@ function DriveSection() {
     : status === 'error' ? 'Sync failed — tap Sync now to retry'
     : status === 'needs-auth' ? 'Google needs you to sign in again'
     : null;
+  // What went wrong, in the engine's own words (e.g. "Google Drive API isn't turned on…").
+  const detail = lastResult?.status === 'error' ? lastResult.message : undefined;
   // The tap handler calls syncNow(true) synchronously (no await before it), which opens the Google
   // popup within the gesture; this matters on an installed Android PWA.
   const run = () => {
@@ -84,12 +87,14 @@ function DriveSection() {
           <button type="button" className="btn cream" onClick={run} disabled={syncing}>Connect</button>
         </Row>
       )}
-      {error && <Row title={error} />}
+      {error && <Row title={error} sub={detail ? <span className="settings-error">{detail}</span> : undefined} />}
       {connected && (
         <Row
           title="Disconnect" sub="Your journal stays on this phone"
           onClick={() => {
-            void auth.signOut().then(() => rerender((n) => n + 1));
+            // Forget the cached Drive folder/journal ids too, so another Google account starts clean.
+            void Promise.all([auth.signOut(), forgetDriveLocation(db).catch(() => undefined)])
+              .then(() => rerender((n) => n + 1));
           }}
         />
       )}
