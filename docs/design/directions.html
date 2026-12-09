@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Espresso Journal directions</title>
+<meta name="claude:search" content="Three visual directions for a phone tasting-journal app, each shown as the same Log a drink screen: a monochrome cupping-sheet look, a dark fast-logging look, and a colourful bag-art look. Tap the tabs to compare; sliders, flavour tags and star rating work. A mobile app mock-up for an espresso tasting diary.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Inter+Tight:wght@600;700;800&family=Syne:wght@700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday tool, judged in the hand at a café table
+   IDEA the same Log-a-drink screen dressed three ways: A a roaster's monochrome cupping sheet, B a dark training logbook, C a coffee bag's printed art
+   PICTURE the working phone screen itself, full-bleed on a phone, framed on a laptop
+   COLOUR A black/white with colour only from flavours; B charcoal with one electric blue; C warm white, cobalt, tangerine, pink
+   TYPE A Inter Tight + Inter; B Inter; C Syne + DM Sans
+   LAYOUT one column; a slim direction switcher on top; save button pinned at the bottom of the screen */
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{font:16px/1.45 var(--f);background:var(--page);color:var(--ink);overflow-x:clip;transition:background .25s}
+button,input,textarea{font:inherit;color:inherit}
+.dir-a{--page:#e9e9e6;--bg:#fff;--ink:#0d0d0d;--mute:#6d6d6a;--line:#e3e3df;--card:#f4f4f1;--acc:#0d0d0d;--onacc:#fff;--r:3px;--rc:4px;--f:'Inter',system-ui,sans-serif;--fd:'Inter Tight','Inter',sans-serif;--wd:800;color-scheme:light}
+.dir-b{--page:#08090b;--bg:#121316;--ink:#f2f3f5;--mute:#8d919a;--line:#262830;--card:#1c1e24;--acc:#3d8bff;--onacc:#fff;--r:12px;--rc:16px;--f:'Inter',system-ui,sans-serif;--fd:'Inter',sans-serif;--wd:800;color-scheme:dark}
+.dir-c{--page:#2340d9;--bg:#fffaf3;--ink:#1b1530;--mute:#6a6380;--line:#ece3d6;--card:#fff;--acc:#2340d9;--onacc:#fff;--r:999px;--rc:22px;--f:'DM Sans',system-ui,sans-serif;--fd:'Syne','DM Sans',sans-serif;--wd:800;color-scheme:light}
+.switch{position:sticky;top:0;z-index:5;display:flex;gap:6px;padding:10px max(12px,env(safe-area-inset-left));background:var(--page);overflow-x:auto}
+.switch button{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);background:transparent;cursor:pointer;font-weight:600;font-size:14px;color:inherit}
+.dir-c .switch button{color:#fff;border-color:#ffffff66}
+.switch button[aria-pressed=true]{background:var(--bg);color:var(--ink);border-color:transparent}
+.note{margin:0 auto;max-width:420px;padding:0 16px 10px;font-size:13px;color:color-mix(in srgb,var(--ink) 70%,var(--page))}
+.dir-c .note{color:#ffffffcc}
+.phone{max-width:420px;margin:0 auto 32px;background:var(--bg);border-radius:28px;overflow:hidden;box-shadow:0 1px 0 #0001;position:relative}
+@media(max-width:480px){.phone{border-radius:0;margin-bottom:0}.note{padding-bottom:8px}}
+.bar{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 6px}
+.bar span{font-size:15px;color:var(--mute)}
+h1{font:var(--wd) 30px/1.05 var(--fd);letter-spacing:-.02em;margin:4px 18px 14px}
+.dir-c h1{font-size:34px}
+.sec{padding:12px 18px;border-top:1px solid var(--line)}
+.dir-b .sec,.dir-c .sec{border-top:0}
+.lab{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:600;color:var(--mute);margin-bottom:8px}
+.dir-a .lab{color:var(--ink);font-weight:700}
+.row{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.chip{flex:none;min-height:40px;padding:0 15px;border-radius:var(--r);border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:15px;font-weight:500}
+.dir-a .chip{background:#fff;border-color:#cfcfca}
+.dir-b .chip{border-color:transparent}
+.dir-c .chip{border:1.5px solid var(--ink);background:transparent;font-weight:700}
+.chip[aria-pressed=true]{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
+.dir-c .chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink)}
+.place{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600}
+.place small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--acc);flex:none}
+.bean{display:grid;grid-template-columns:86px minmax(0,1fr);gap:14px;padding:12px;border-radius:var(--rc);background:var(--card);border:1px solid var(--line)}
+.dir-a .bean{border:0;background:var(--card)}
+.dir-c .bean{border:1.5px solid var(--ink);box-shadow:4px 4px 0 var(--ink)}
+.bag{aspect-ratio:3/4;border-radius:calc(var(--rc)*.6);overflow:hidden;background:#ddd}
+.bag svg{width:100%;height:100%;display:block}
+.bean h2{font:700 20px/1.1 var(--fd);margin:0 0 2px;letter-spacing:-.01em}
+.dir-c .bean h2{font-size:22px}
+.meta{font-size:13px;color:var(--mute);margin:0 0 8px}
+.says{font-size:12px;color:var(--mute);margin:0 0 4px}
+.notes{display:flex;flex-wrap:wrap;gap:5px}
+.n{font-size:13px;padding:3px 9px;border-radius:var(--r);background:var(--bg);border:1px solid var(--line)}
+.dir-c .n{border:0;color:#fff;font-weight:700}
+.taste{display:grid;gap:12px}
+.dir-b .taste{grid-template-columns:minmax(0,1fr) 112px;align-items:center}
+.sl{display:grid;grid-template-columns:92px minmax(0,1fr) 28px;align-items:center;gap:10px}
+.sl label{font-size:15px;font-weight:500}
+.sl output{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:var(--th);border-radius:99px;background:linear-gradient(90deg,var(--tc) var(--p),var(--tt) var(--p))}
+input[type=range]::-moz-range-track{height:var(--th);border-radius:99px;background:linear-gradient(90deg,var(--tc) var(--p),var(--tt) var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:var(--kb);height:var(--kb);margin-top:calc((var(--th) - var(--kb))/2);border-radius:50%;background:var(--kc);border:var(--kbd)}
+input[type=range]::-moz-range-thumb{width:var(--kb);height:var(--kb);border-radius:50%;background:var(--kc);border:var(--kbd)}
+input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:6px}
+.dir-a input[type=range]{--th:2px;--tc:#0d0d0d;--tt:#cfcfca;--kb:20px;--kc:#fff;--kbd:2px solid #0d0d0d}
+.dir-b input[type=range]{--th:8px;--tc:#3d8bff;--tt:#2b2e36;--kb:24px;--kc:#fff;--kbd:0}
+.dir-c input[type=range]{--th:14px;--tc:var(--sc);--tt:#efe6da;--kb:28px;--kc:#fff;--kbd:3px solid #1b1530}
+.ticks{display:none}
+.dir-a .ticks{display:grid;grid-template-columns:92px minmax(0,1fr) 28px;gap:10px;font-size:11px;color:var(--mute);margin-top:-14px}
+.dir-a .ticks div{display:flex;justify-content:space-between;padding:0 8px}
+.radar{display:none}
+.dir-b .radar{display:block;width:112px;height:112px}
+.tags{display:flex;flex-wrap:wrap;gap:7px}
+.tag{min-height:38px;padding:0 13px;border-radius:var(--r);border:1px solid var(--line);background:transparent;cursor:pointer;font-size:14px;display:inline-flex;align-items:center;gap:7px}
+.tag i{width:8px;height:8px;border-radius:50%;background:var(--fc)}
+.dir-c .tag{border:1.5px solid var(--ink);font-weight:700}
+.dir-c .tag i{display:none}
+.tag[aria-pressed=true]{background:var(--fc);border-color:var(--fc);color:#fff}
+.tag[aria-pressed=true] i{background:#fff}
+.dir-a .tag[aria-pressed=true]{background:var(--fc)}
+textarea{width:100%;min-height:72px;padding:12px;border-radius:calc(var(--rc)*.6);border:1px solid var(--line);background:var(--card);font-size:16px;resize:vertical}
+.dir-c textarea{border:1.5px solid var(--ink);background:#fff}
+textarea:focus-visible,.chip:focus-visible,.tag:focus-visible,.star:focus-visible,.save:focus-visible,.switch button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.rate{display:flex;align-items:center;gap:4px}
+.star{width:44px;height:44px;border:0;background:none;padding:6px;cursor:pointer}
+.star svg{width:100%;height:100%;display:block}
+.rate b{margin-left:8px;font:700 22px var(--fd);font-variant-numeric:tabular-nums}
+.foot{position:sticky;bottom:0;padding:12px 18px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)}
+.save{width:100%;min-height:54px;border:0;border-radius:var(--rc);background:var(--acc);color:var(--onacc);font:700 17px var(--fd);cursor:pointer}
+.dir-a .save{border-radius:2px;letter-spacing:.01em}
+.dir-c .save{background:var(--ink);box-shadow:4px 4px 0 #ff6b2c}
+.save:active{transform:translateY(1px)}
+.toast{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body class="dir-a">
+<nav class="switch" aria-label="Design direction">
+  <button type="button" data-d="a" aria-pressed="true">A · Sheet</button>
+  <button type="button" data-d="b" aria-pressed="false">B · Logbook</button>
+  <button type="button" data-d="c" aria-pressed="false">C · Bag art</button>
+</nav>
+<p class="note" id="blurb">Monochrome and confident. Colour only appears when a flavour is picked. Sample entry; everything is tappable.</p>
+<main class="phone" id="app" aria-live="off"></main>
+<script>
+{
+const FL={fruity:'#e0457b',floral:'#9b6bd6',sweet:'#e39a26',cocoa:'#8a5a3c',spices:'#c8553d',roasted:'#6b5848',green:'#4f9e5b',sour:'#c2ae16'};
+const TAGS=[['berry','fruity'],['citrus','fruity'],['stone fruit','fruity'],['jasmine','floral'],['tea-like','floral'],['caramel','sweet'],['honey','sweet'],['chocolate','cocoa'],['hazelnut','cocoa'],['cinnamon','spices'],['toasty','roasted'],['winey','sour']];
+const TYPES=['Espresso','Ristretto','Cortado','Flat white','Cappuccino','Latte','Americano'];
+const MILK=['Whole','Oat','Almond'];
+const MILKY=new Set(['Cortado','Flat white','Cappuccino','Latte']);
+const SL=[['acidity','Acidity','#e0457b'],['sweetness','Sweetness','#e39a26'],['body','Body','#8a5a3c'],['bitterness','Bitterness','#6b5848']];
+const BLURB={a:'Monochrome and confident. Colour only appears when a flavour is picked. Sample entry; everything is tappable.',b:'Dark, fast and data-forward, with a live taste shape beside the sliders. Sample entry; everything is tappable.',c:'Warm and playful. Each bean gets its own bag-art pattern and bold colour. Sample entry; everything is tappable.'};
+const st={d:'a',type:'Cortado',milk:'Whole',s:{acidity:6,sweetness:8,body:5,bitterness:2},tags:new Set(['berry','chocolate','jasmine']),rating:4.5,notes:'Jammy, like strawberry jam. Long, sweet finish.'};
+const app=document.getElementById('app');
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function bagArt(){
+  if(st.d==='c'){
+    let s=7;const r=()=>(s=s*16807%2147483647)/2147483647;
+    const pal=['#2340d9','#ff6b2c','#ff9ec7','#ffd23f','#1b1530'];
+    let g='<rect width="100" height="134" fill="#ff9ec7"/><path d="M0 134V70a50 50 0 0 1 100 0v64z" fill="#2340d9"/>';
+    for(let i=0;i<9;i++){const x=r()*100,y=r()*134,R=4+r()*12;g+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${R.toFixed(1)}" fill="${pal[i%5]}"/>`}
+    g+='<circle cx="50" cy="62" r="20" fill="#ffd23f"/><rect x="0" y="104" width="100" height="30" fill="#ff6b2c"/>';
+    return `<svg viewBox="0 0 100 134" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${g}</svg>`;
+  }
+  const dark=st.d==='b',b=dark?'#2a2d35':'#e7e7e3',f=dark?'#3a3e48':'#0d0d0d',l=dark?'#8d919a':'#fff';
+  return `<svg viewBox="0 0 100 134" aria-hidden="true"><rect width="100" height="134" fill="${b}"/><path d="M22 18h56l6 108H16z" fill="${f}"/><path d="M22 18l4-8h48l4 8z" fill="${dark?'#4a4f5b':'#2a2a2a'}"/><rect x="30" y="52" width="40" height="3" fill="${l}"/><rect x="34" y="60" width="32" height="2" fill="${l}" opacity=".6"/><rect x="36" y="66" width="28" height="2" fill="${l}" opacity=".6"/></svg>`;
+}
+function radar(){
+  const c=56,R=46,v=SL.map(([k],i)=>{const a=-Math.PI/2+i*Math.PI/2,m=(st.s[k]??0)/10*R;return[c+Math.cos(a)*m,c+Math.sin(a)*m]});
+  const ring=f=>SL.map((_,i)=>{const a=-Math.PI/2+i*Math.PI/2;return(c+Math.cos(a)*R*f).toFixed(1)+','+(c+Math.sin(a)*R*f).toFixed(1)}).join(' ');
+  return `<polygon points="${ring(1)}" fill="none" stroke="#2b2e36"/><polygon points="${ring(.5)}" fill="none" stroke="#2b2e36"/><line x1="${c}" y1="${c-R}" x2="${c}" y2="${c+R}" stroke="#2b2e36"/><line x1="${c-R}" y1="${c}" x2="${c+R}" y2="${c}" stroke="#2b2e36"/><polygon points="${v.map(p=>p.map(n=>n.toFixed(1)).join(',')).join(' ')}" fill="#3d8bff55" stroke="#3d8bff" stroke-width="2"/>`;
+}
+function star(i){
+  const fill=Math.max(0,Math.min(1,st.rating-i));const on=st.d==='c'?'#ff6b2c':st.d==='b'?'#3d8bff':'#0d0d0d';const off=st.d==='b'?'#2b2e36':st.d==='c'?'#efe6da':'#d6d6d1';
+  const p='M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9.2l7.1-.6z';
+  return `<button class="star" type="button" data-i="${i}" aria-label="${i+1} stars"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><clipPath id="h${i}"><rect width="${12*fill*2}" height="24"/></clipPath></defs><path d="${p}" fill="${off}"/><path d="${p}" fill="${on}" clip-path="url(#h${i})"/></svg></button>`;
+}
+const pct=k=>(st.s[k]??0)*10+'%';
+function render(){
+  const d=st.d,milky=MILKY.has(st.type);
+  app.innerHTML=`
+  <div class="bar"><span>Cancel</span><span>Tue 9 Dec · 8:42</span></div>
+  <h1>${d==='c'?'What did you drink?':'New drink'}</h1>
+  <section class="sec"><div class="lab">Drink</div><div class="row">${TYPES.map(t=>`<button type="button" class="chip" data-type="${esc(t)}" aria-pressed="${t===st.type}">${esc(t)}</button>`).join('')}</div></section>
+  ${milky?`<section class="sec"><div class="lab">Milk</div><div class="row">${MILK.map(m=>`<button type="button" class="chip" data-milk="${m}" aria-pressed="${m===st.milk}">${m}</button>`).join('')}</div></section>`:''}
+  <section class="sec"><div class="lab">Where <span>Change</span></div><div class="place"><i class="dot"></i><div>Onyx Coffee Lab<small>Café · last used</small></div></div></section>
+  <section class="sec"><div class="lab">Bean <span>Change</span></div>
+    <div class="bean"><div class="bag">${bagArt()}</div><div>
+      <h2>Geometry</h2><p class="meta">Onyx Coffee Lab · Ethiopia &amp; Colombia · Washed · Light</p>
+      <p class="says">Bag says</p><div class="notes">${[['berry','fruity'],['chocolate','cocoa'],['jasmine','floral']].map(([n,c])=>`<span class="n" style="${d==='c'?'background:'+FL[c]:''}">${n}</span>`).join('')}</div>
+    </div></div></section>
+  <section class="sec"><div class="lab">How it tasted <span>tap a label to clear</span></div>
+    <div class="taste"><div>${SL.map(([k,l,c])=>`<div class="sl"><label for="s-${k}">${l}</label><input id="s-${k}" type="range" min="0" max="10" step="1" value="${st.s[k]??0}" data-k="${k}" style="--p:${pct(k)};--sc:${c}"><output id="o-${k}">${st.s[k]??'–'}</output></div>`).join('')}
+    <div class="ticks"><span></span><div><span>0</span><span>5</span><span>10</span></div><span></span></div></div>
+    <svg class="radar" id="radar" viewBox="0 0 112 112" role="img" aria-label="Taste shape">${radar()}</svg></div></section>
+  <section class="sec"><div class="lab">Flavours <span>+ add your own</span></div><div class="tags">${TAGS.map(([t,c])=>`<button type="button" class="tag" data-tag="${t}" style="--fc:${FL[c]}" aria-pressed="${st.tags.has(t)}"><i></i>${t}</button>`).join('')}</div></section>
+  <section class="sec"><div class="lab"><label for="notes">In your words</label></div><textarea id="notes">${esc(st.notes)}</textarea></section>
+  <section class="sec"><div class="lab">Rating</div><div class="rate">${[0,1,2,3,4].map(star).join('')}<b id="rv">${st.rating}</b></div></section>
+  <div class="foot"><button class="save" type="button">Save drink</button></div>
+  <div class="toast" id="toast">Saved to your journal</div>`;
+}
+function setDir(d){
+  st.d=d;document.body.className='dir-'+d;
+  document.querySelectorAll('.switch button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===d));
+  document.getElementById('blurb').textContent=BLURB[d];
+  if(location.hash!=='#'+d)history.replaceState(null,'','#'+d);
+  render();
+}
+document.querySelector('.switch').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setDir(b.dataset.d)});
+app.addEventListener('click',e=>{
+  const t=e.target.closest('[data-type],[data-milk],[data-tag],.star,.save,.sl label');if(!t)return;
+  if(t.dataset.type){st.type=t.dataset.type;render();return}
+  if(t.dataset.milk){st.milk=t.dataset.milk;render();return}
+  if(t.dataset.tag){st.tags.has(t.dataset.tag)?st.tags.delete(t.dataset.tag):st.tags.add(t.dataset.tag);t.setAttribute('aria-pressed',st.tags.has(t.dataset.tag));return}
+  if(t.classList.contains('star')){const r=t.getBoundingClientRect(),half=(e.clientX||r.left+r.width)-r.left<r.width/2;st.rating=+t.dataset.i+(half?.5:1);render();return}
+  if(t.matches('.sl label')){e.preventDefault();const k=t.htmlFor.slice(2);st.s[k]=null;document.getElementById('o-'+k).textContent='–';document.getElementById('s-'+k).style.setProperty('--p','0%');const rd=document.getElementById('radar');if(rd)rd.innerHTML=radar();return}
+  if(t.classList.contains('save')){const x=document.getElementById('toast');x.classList.add('on');setTimeout(()=>x.classList.remove('on'),1400)}
+});
+app.addEventListener('input',e=>{
+  const k=e.target.dataset.k;
+  if(k){st.s[k]=+e.target.value;e.target.style.setProperty('--p',pct(k));document.getElementById('o-'+k).textContent=st.s[k];const rd=document.getElementById('radar');if(rd)rd.innerHTML=radar()}
+  if(e.target.id==='notes')st.notes=e.target.value;
+});
+const start=()=>setDir(['a','b','c'].includes(location.hash.slice(1))?location.hash.slice(1):'a');
+window.addEventListener('hashchange',start);
+start();
+}
+</script>
+</body>
+</html>
