@@ -66,4 +66,49 @@ describe('computeProfile', () => {
     const p = computeProfile({ drinks, beans, roasters: [roaster('r1')] });
     expect(p.bagVsYou).toEqual([{ beanId: 'a', beanName: 'Ba', roasterNotes: 'jasmine, peach', myTags: ['citrus', 'floral'] }]);
   });
+  it('keeps a group exactly at the 0.3 threshold despite float error', () => {
+    const drinks = [
+      ...many(3, { drinkType: 'espresso', rating: 4 }),
+      ...[4, 4, 4, 4, 3, 3, 3].map((rating) => drink({ drinkType: 'latte', rating })),
+    ];
+    const p = computeProfile({ drinks, beans: [], roasters: [] });
+    expect(4 - 3.7).toBeLessThan(0.3);
+    expect(p.headline).toBe('You enjoy coffee most as espresso.');
+  });
+
+  it('ignores deleted drinks, beans and roasters', () => {
+    const beans = [bean('a', { roasterNotes: 'n' }), bean('b', { deletedAt: 1, roasterNotes: 'n' })];
+    const drinks = [
+      ...many(3, { beanId: 'a', flavourTags: ['x'] }),
+      drink({ beanId: 'a', deletedAt: 1, flavourTags: ['y'], rating: 5 }),
+      drink({ beanId: 'b', flavourTags: ['z'] }),
+    ];
+    const roasters = [{ ...roaster('r1', 'Live') }, { ...roaster('r2', 'Gone'), deletedAt: 1 }];
+    const p = computeProfile({ drinks, beans, roasters });
+    expect(p.ratedCount).toBe(4);
+    expect(p.bagVsYou.map((b) => b.beanId)).toEqual(['a']);
+    expect(p.bagVsYou[0].myTags).toEqual(['x']);
+    expect(p.byAttribute.roaster.map((g) => g.key)).toEqual(['Live']);
+  });
+
+  it('topTags orders by count then tag, only counts rating >= 4, caps at 5', () => {
+    const drinks = [
+      drink({ rating: 5, flavourTags: ['b', 'a', 'c', 'd', 'e', 'f'] }),
+      drink({ rating: 4, flavourTags: ['b'] }),
+      drink({ rating: 3, flavourTags: ['f', 'f2'] }),
+    ];
+    const p = computeProfile({ drinks, beans: [], roasters: [] });
+    expect(p.topTags).toEqual([
+      { tag: 'b', count: 2 }, { tag: 'a', count: 1 }, { tag: 'c', count: 1 },
+      { tag: 'd', count: 1 }, { tag: 'e', count: 1 },
+    ]);
+  });
+
+  it('!enough suppresses the headline even with a strong group', () => {
+    const drinks = [...many(3, { drinkType: 'espresso', rating: 5 }), drink({ drinkType: 'latte', rating: 1 })];
+    const p = computeProfile({ drinks, beans: [], roasters: [] });
+    expect(p.enough).toBe(false);
+    expect(p.byAttribute.drinkType[0].key).toBe('espresso');
+    expect(p.headline).toBeNull();
+  });
 });

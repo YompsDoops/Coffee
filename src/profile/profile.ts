@@ -16,6 +16,7 @@ export interface Profile {
 
 const MIN_GROUP = 3;
 const MIN_DELTA = 0.3;
+const EPSILON = 1e-9; // guards float error, e.g. 4 - 3.7 = 0.2999999999999998
 const SLIDERS = ['acidity', 'sweetness', 'body', 'bitterness'] as const;
 
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
@@ -82,7 +83,7 @@ export function computeProfile(input: { drinks: Drink[]; beans: Bean[]; roasters
   if (enough) {
     const top = (attr: Attr) => {
       const g = byAttribute[attr][0];
-      return g && g.avg - overallRating >= MIN_DELTA ? g.key : null;
+      return g && g.avg - overallRating >= MIN_DELTA - EPSILON ? g.key : null;
     };
     const roast = top('roastLevel');
     const process = top('process');
