@@ -1,7 +1,20 @@
 import { expect, test } from '@playwright/test';
 
-test('log a drink offline-first and see it everywhere', async ({ page }) => {
+test('log a drink offline-first and see it everywhere', async ({ page, context }) => {
   await page.goto('/Coffee/');
+  // Let the service worker install and precache the app, then reload so it controls the page.
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller), { timeout: 15_000 }).toBe(true);
+
+  // No network at all from here on: the app must still open and log a drink.
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Journal' })).toBeVisible();
+  expect(await page.evaluate(() => navigator.onLine)).toBe(false);
+
   await page.getByRole('link', { name: 'Log a drink' }).click();
 
   await page.getByRole('button', { name: 'Latte', exact: true }).click();
@@ -46,6 +59,12 @@ test('log a drink offline-first and see it everywhere', async ({ page }) => {
   // Profile: one drink is not enough for a profile yet.
   await page.getByRole('navigation', { name: 'App' }).getByRole('link', { name: 'Profile' }).click();
   await expect(page.getByText(/\(1 so far\)/)).toBeVisible();
+
+  // Still offline: a fresh load of the app comes from the service worker and keeps the drink.
+  await page.reload();
+  await page.getByRole('navigation', { name: 'App' }).getByRole('link', { name: 'Journal' }).click();
+  await expect(page.getByText('jammy')).toBeVisible();
+  await context.setOffline(false);
 });
 
 test('manifest and service worker are served', async ({ page, request }) => {
