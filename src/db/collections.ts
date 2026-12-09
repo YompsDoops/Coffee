@@ -101,14 +101,28 @@ async function liveFavourites(db: JournalDB): Promise<Favourite[]> {
   return all.sort((a, b) => a.rank - b.rank || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
 
+const pairKey = (f: Pick<Favourite, 'drinkType' | 'beanId'>) => `${f.drinkType}\u0000${f.beanId}`;
+
 /**
- * The favourites the ranking shows, in its order: live ones whose bean is live. listFavourites and
+ * The favourites the ranking shows, in its order: live ones whose bean is live, each (drinkType,
+ * bean) once (the lowest rank wins when two devices added the same pair). listFavourites and
  * moveFavourite both use this, so a move's index always means the same row the owner sees.
  */
 async function shownFavourites(db: JournalDB): Promise<Favourite[]> {
   const [favs, beans] = await Promise.all([liveFavourites(db), db.beans.toArray()]);
   const live = new Set(beans.filter((b) => b.deletedAt === null).map((b) => b.id));
-  return favs.filter((f) => live.has(f.beanId));
+  const seen = new Set<string>();
+  return favs.filter((f) => {
+    if (!live.has(f.beanId) || seen.has(pairKey(f))) return false;
+    seen.add(pairKey(f));
+    return true;
+  });
+}
+
+/** Soft-deletes live favourites with the same pair as `f` but another id (hidden duplicates). */
+async function dropDuplicatesOf(db: JournalDB, f: Favourite, now: number): Promise<void> {
+  const dups = (await liveFavourites(db)).filter((x) => x.id !== f.id && pairKey(x) === pairKey(f));
+  for (const d of dups) await db.favourites.put({ ...d, deletedAt: now, updatedAt: now });
 }
 
 export async function listFavourites(db: JournalDB): Promise<FavouriteView[]> {
@@ -132,10 +146,17 @@ export async function addFavourite(db: JournalDB, drinkType: string, beanId: ID)
     const existing = favs.find((f) => f.drinkType === drinkType && f.beanId === beanId);
     if (existing) return existing;
     const now = Date.now();
-    const fav: Favourite = {
-      id: newId(), createdAt: now, updatedAt: now, deletedAt: null, drinkType, beanId,
-      rank: favs.length ? favs[favs.length - 1].rank + 1 : 1,
-    };
+    const rank = favs.length ? favs[favs.length - 1].rank + 1 : 1;
+    // Re-adding a removed favourite undeletes it rather than making a second record for the pair.
+    const removed = (await db.favourites.toArray())
+      .filter((f) => f.drinkType === drinkType && f.beanId === beanId)
+      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))[0];
+    if (removed) {
+      const back: Favourite = { ...removed, deletedAt: null, rank, updatedAt: Math.max(now, removed.updatedAt + 1) };
+      await db.favourites.put(back);
+      return back;
+    }
+    const fav: Favourite = { id: newId(), createdAt: now, updatedAt: now, deletedAt: null, drinkType, beanId, rank };
     await db.favourites.add(fav);
     return fav;
   });
@@ -151,6 +172,8 @@ export async function moveFavourite(db: JournalDB, id: ID, toIndex: number): Pro
     const prev = others[i - 1];
     const next = others[i];
     const now = Date.now();
+    // A hidden duplicate of the pair (added on another device) could otherwise outrank the moved row.
+    await dropDuplicatesOf(db, moving, now);
     let rank: number;
     if (prev && next) rank = (prev.rank + next.rank) / 2;
     else if (prev) rank = prev.rank + 1;
@@ -170,8 +193,11 @@ export async function moveFavourite(db: JournalDB, id: ID, toIndex: number): Pro
 }
 
 export async function removeFavourite(db: JournalDB, id: ID): Promise<void> {
-  const f = await db.favourites.get(id);
-  if (!f || f.deletedAt !== null) return;
-  const now = Date.now();
-  await db.favourites.put({ ...f, deletedAt: now, updatedAt: now });
+  await db.transaction('rw', db.favourites, async () => {
+    const f = await db.favourites.get(id);
+    if (!f || f.deletedAt !== null) return;
+    const now = Date.now();
+    await db.favourites.put({ ...f, deletedAt: now, updatedAt: now });
+    await dropDuplicatesOf(db, f, now); // otherwise a hidden duplicate would appear in its place
+  });
 }

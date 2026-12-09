@@ -168,4 +168,48 @@ describe('favourites', () => {
     await moveFavourite(db, f3.id, 0);
     expect((await listFavourites(db)).map((f) => f.id)).toEqual([f3.id, f1.id]);
   });
+  describe('the same (drinkType, bean) added on two devices', () => {
+    const row = (id: string, beanId: string, rank: number, drinkType = 'latte') =>
+      ({ id, createdAt: 1, updatedAt: 1, deletedAt: null, drinkType, beanId, rank });
+
+    it('shows once, at the lowest rank', async () => {
+      const { db, mk } = await setup();
+      const a = await mk('A'); const b = await mk('B');
+      await db.favourites.bulkPut([row('f-a1', a.id, 1), row('f-b', b.id, 2), row('f-a2', a.id, 3), row('f-a-esp', a.id, 4, 'espresso')]);
+      expect((await listFavourites(db)).map((f) => f.id)).toEqual(['f-a1', 'f-b', 'f-a-esp']);
+    });
+
+    it('moving or removing the shown one never brings its duplicate back into view', async () => {
+      const { db, mk } = await setup();
+      const a = await mk('A'); const b = await mk('B'); const c = await mk('C');
+      await db.favourites.bulkPut([row('f-a1', a.id, 1), row('f-b', b.id, 2), row('f-a2', a.id, 3), row('f-c', c.id, 4)]);
+      await moveFavourite(db, 'f-a1', 2); // to the end of the shown list [a, b, c]
+      expect((await listFavourites(db)).map((f) => f.id)).toEqual(['f-b', 'f-c', 'f-a1']);
+      await moveFavourite(db, 'f-b', 2);
+      expect((await listFavourites(db)).map((f) => f.id)).toEqual(['f-c', 'f-a1', 'f-b']);
+      await removeFavourite(db, 'f-a1');
+      expect((await listFavourites(db)).map((f) => f.id)).toEqual(['f-c', 'f-b']);
+    });
+
+    it('removing the shown one also removes a hidden duplicate', async () => {
+      const { db, mk } = await setup();
+      const a = await mk('A');
+      await db.favourites.bulkPut([row('f-a1', a.id, 1), row('f-a2', a.id, 2)]);
+      await removeFavourite(db, 'f-a1');
+      expect(await listFavourites(db)).toEqual([]);
+    });
+
+    it('addFavourite reuses a deleted match instead of creating a new record', async () => {
+      const { db, mk } = await setup();
+      const a = await mk('A'); const b = await mk('B');
+      const f1 = await addFavourite(db, 'latte', a.id);
+      await addFavourite(db, 'latte', b.id);
+      await removeFavourite(db, f1.id);
+      const again = await addFavourite(db, 'latte', a.id);
+      expect(again.id).toBe(f1.id);
+      expect(again.deletedAt).toBeNull();
+      expect(await db.favourites.count()).toBe(2);
+      expect((await listFavourites(db)).map((f) => f.id)).toEqual([expect.any(String), f1.id]); // re-added at the end
+    });
+  });
 });
