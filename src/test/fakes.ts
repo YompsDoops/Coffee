@@ -9,7 +9,11 @@ type Method = keyof DriveApi;
 export class FakeDrive implements DriveApi {
   folderId = 'folder-1';
   photosFolderId = 'photos-1';
+  /** The oldest journal.json (the one written to). */
   journal: { fileId: string; content: unknown } | null = null;
+  /** Newer duplicate journal.json files in the same folder (e.g. made by another device during search lag). */
+  duplicates: { fileId: string; content: unknown }[] = [];
+  readJournalArgs: { folderId: string; cachedFileId: string | null | undefined }[] = [];
   backup: unknown = null;
   files = new Map<string, Blob>();
   calls: Record<Method, number> = { ensureFolders: 0, readJournal: 0, writeJournal: 0, uploadPhoto: 0, downloadPhoto: 0 };
@@ -38,10 +42,12 @@ export class FakeDrive implements DriveApi {
     return { folderId: this.folderId, photosFolderId: this.photosFolderId };
   }
 
-  async readJournal(folderId: string) {
+  async readJournal(folderId: string, cachedFileId?: string | null) {
+    this.readJournalArgs.push({ folderId, cachedFileId });
     await this.enter('readJournal');
     if (folderId !== this.folderId) throw new DriveError(404);
-    return this.journal ? { fileId: this.journal.fileId, content: JSON.parse(JSON.stringify(this.journal.content)) } : null;
+    const all = [...(this.journal ? [this.journal] : []), ...this.duplicates];
+    return all.map((f) => ({ fileId: f.fileId, content: JSON.parse(JSON.stringify(f.content)) as unknown }));
   }
 
   async writeJournal(folderId: string, content: Snapshot, existingFileId: string | null) {

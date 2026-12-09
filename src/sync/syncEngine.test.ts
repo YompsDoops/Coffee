@@ -4,7 +4,8 @@ import { newId, pendingChangeCount, saveDrink } from '../db/repo';
 import type { PhotoMeta } from '../db/schema';
 import { FakeDrive, fakeAuth } from '../test/fakes';
 import { AuthExpiredError, DriveError } from './drive';
-import { META_KEYS, getLastSyncAt, runSync } from './syncEngine';
+import { META_KEYS, forgetDriveLocation, getLastSyncAt, runSync } from './syncEngine';
+import { exportSnapshot } from './snapshot';
 
 let n = 0;
 const freshDb = () => makeDb(`sync-test-${n++}-${Date.now()}`);
@@ -68,10 +69,17 @@ describe('runSync', () => {
 
     const lastSyncAt = await getLastSyncAt(db);
     expect(lastSyncAt).toBe(clock - 1); // R7
-    expect(await pendingChangeCount(db, lastSyncAt!)).toBe(0);
     expect((await db.meta.get(META_KEYS.folderId))?.value).toBe('folder-1');
     expect((await db.meta.get(META_KEYS.photosFolderId))?.value).toBe('photos-1');
     expect((await db.meta.get(META_KEYS.journalFileId))?.value).toBe(drive.journal!.fileId);
+
+    // With the frozen clock the photo's driveFileId bump shares start's millisecond, so R7 keeps it
+    // pending; it is already in the journal, so the follow-up sync writes nothing and clears it.
+    tick();
+    const writes = drive.calls.writeJournal;
+    expect((await sync(db, drive)).status).toBe('ok');
+    expect(drive.calls.writeJournal).toBe(writes);
+    expect(await pendingChangeCount(db, (await getLastSyncAt(db))!)).toBe(0);
   });
 
   it('sync pulls remote edits from another device', async () => {
@@ -308,6 +316,74 @@ describe('runSync', () => {
     expect(drive.ensureFoldersArgs.at(-1)).toEqual({});
     expect(drive.journalSnapshot().drinks).toHaveLength(2);
     expect(trashed).not.toBeNull();
+  });
+
+  it('a vanished journal is detected before any photo is uploaded into the (trashed) folder', async () => {
+    const db = freshDb();
+    const drive = new FakeDrive();
+    await saveDrink(db, drinkInput());
+    tick();
+    expect((await sync(db, drive)).status).toBe('ok');
+    drive.journal = null; // folder trashed
+    tick();
+    const photo = await addPhoto(db);
+    tick();
+    expect((await sync(db, drive)).status).toBe('error');
+    expect(drive.calls.uploadPhoto).toBe(0);
+    expect((await db.photos.get(photo.id))?.driveFileId).toBeNull();
+  });
+
+  it('passes the cached journal id to readJournal', async () => {
+    const db = freshDb();
+    const drive = new FakeDrive();
+    await saveDrink(db, drinkInput());
+    tick();
+    await sync(db, drive);
+    tick();
+    await sync(db, drive);
+    expect(drive.readJournalArgs[0].cachedFileId).toBeUndefined();
+    expect(drive.readJournalArgs[1]).toEqual({ folderId: 'folder-1', cachedFileId: drive.journal!.fileId });
+  });
+
+  it('two journal.json files are merged and the result is written to the oldest', async () => {
+    const a = freshDb();
+    const b = freshDb();
+    const drive = new FakeDrive();
+    const da = await saveDrink(a, drinkInput('from A'));
+    const db2 = await saveDrink(b, drinkInput('from B'));
+    tick();
+    drive.journal = { fileId: 'j-old', content: await exportSnapshot(a) };
+    drive.duplicates = [{ fileId: 'j-new', content: await exportSnapshot(b) }];
+
+    const c = freshDb();
+    expect((await sync(c, drive)).status).toBe('ok');
+    expect((await c.drinks.get(da.id))?.notes).toBe('from A');
+    expect((await c.drinks.get(db2.id))?.notes).toBe('from B');
+    expect(drive.journal!.fileId).toBe('j-old');
+    expect(drive.journalSnapshot().drinks.map((d) => d.id).sort()).toEqual([da.id, db2.id].sort());
+    expect((await c.meta.get(META_KEYS.journalFileId))?.value).toBe('j-old');
+    // The duplicate is left alone on Drive (never deleted).
+    expect(drive.duplicates).toHaveLength(1);
+
+    // Once the oldest holds everything, nothing more is written.
+    tick();
+    const writes = drive.calls.writeJournal;
+    expect((await sync(c, drive)).status).toBe('ok');
+    expect(drive.calls.writeJournal).toBe(writes);
+  });
+
+  it('forgetDriveLocation clears every cached drive.* key but keeps photo driveFileIds', async () => {
+    const db = freshDb();
+    const drive = new FakeDrive();
+    const photo = await addPhoto(db);
+    tick();
+    expect((await sync(db, drive)).status).toBe('ok');
+    await db.meta.put({ key: 'drive.somethingElse', value: 'x' });
+    await forgetDriveLocation(db);
+    const keys = (await db.meta.toArray()).map((m) => m.key);
+    expect(keys.filter((k) => k.startsWith('drive.'))).toEqual([]);
+    expect(keys).toContain(META_KEYS.lastSyncAt);
+    expect((await db.photos.get(photo.id))?.driveFileId).toMatch(/^photo-/);
   });
 
   it('a network TypeError mid-sync is offline, not error', async () => {
