@@ -22,7 +22,7 @@ button,input,textarea{font:inherit;color:inherit}
 .dir-a{--page:#e9e9e6;--bg:#fff;--ink:#0d0d0d;--mute:#6d6d6a;--line:#e3e3df;--card:#f4f4f1;--acc:#0d0d0d;--onacc:#fff;--r:3px;--rc:4px;--f:'Inter',system-ui,sans-serif;--fd:'Inter Tight','Inter',sans-serif;--wd:800;color-scheme:light}
 .dir-b{--page:#08090b;--bg:#121316;--ink:#f2f3f5;--mute:#8d919a;--line:#262830;--card:#1c1e24;--acc:#3d8bff;--onacc:#fff;--r:12px;--rc:16px;--f:'Inter',system-ui,sans-serif;--fd:'Inter',sans-serif;--wd:800;color-scheme:dark}
 .dir-c{--page:#2340d9;--bg:#fffaf3;--ink:#1b1530;--mute:#6a6380;--line:#ece3d6;--card:#fff;--acc:#2340d9;--onacc:#fff;--r:999px;--rc:22px;--f:'DM Sans',system-ui,sans-serif;--fd:'Syne','DM Sans',sans-serif;--wd:800;color-scheme:light}
-.dir-d{--page:#08090b;--bg:#121316;--ink:#f2f3f5;--mute:#8d919a;--line:#262830;--card:#1c1e24;--acc:#3d8bff;--onacc:#fff;--r:12px;--rc:16px;--f:'Inter',system-ui,sans-serif;--fd:'Inter',sans-serif;--wd:800;color-scheme:dark}
+.dir-d{--page:#08090b;--bg:#121316;--ink:#f2f3f5;--mute:#8d919a;--line:#262830;--card:#1c1e24;--acc:#fffaf3;--onacc:#1b1530;--r:12px;--rc:16px;--f:'Inter',system-ui,sans-serif;--fd:'Inter',sans-serif;--wd:800;color-scheme:dark}
 .switch{position:sticky;top:0;z-index:5;display:flex;gap:6px;padding:10px max(12px,env(safe-area-inset-left));background:var(--page);overflow-x:auto}
 .switch button{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);background:transparent;cursor:pointer;font-weight:600;font-size:14px;color:inherit}
 .dir-c .switch button{color:#fff;border-color:#ffffff66}
@@ -154,9 +154,16 @@ function bagArt(){
 }
 function radar(){
   if(st.d==='d'){
-    const c=62,R=50,pts=SL.map(([k,,col],i)=>{const a=-Math.PI/2+i*Math.PI/2,m=(st.s[k]??0)/10*R;return{x:c+Math.cos(a)*m,y:c+Math.sin(a)*m,ex:c+Math.cos(a)*R,ey:c+Math.sin(a)*R,col,set:st.s[k]!=null}});
-    const ring=f=>SL.map((_,i)=>{const a=-Math.PI/2+i*Math.PI/2;return(c+Math.cos(a)*R*f).toFixed(1)+','+(c+Math.sin(a)*R*f).toFixed(1)}).join(' ');
-    return `<polygon points="${ring(1)}" fill="none" stroke="#2b2e36"/><polygon points="${ring(.5)}" fill="none" stroke="#2b2e36"/>`+pts.map(p=>`<line x1="${c}" y1="${c}" x2="${p.ex.toFixed(1)}" y2="${p.ey.toFixed(1)}" stroke="${p.col}" stroke-opacity=".35" stroke-width="2"/>`).join('')+`<polygon points="${pts.map(p=>p.x.toFixed(1)+','+p.y.toFixed(1)).join(' ')}" fill="#ffffff1f" stroke="#f2f3f5" stroke-width="2" stroke-linejoin="round"/>`+pts.map(p=>`<line x1="${c}" y1="${c}" x2="${p.x.toFixed(1)}" y2="${p.y.toFixed(1)}" stroke="${p.col}" stroke-width="3" stroke-linecap="round"/>`+(p.set?`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="5" fill="${p.col}" stroke="#121316" stroke-width="2"/>`:'')).join('');
+    const c=62,R=50,f=n=>n.toFixed(1),pts=SL.map(([k,,col],i)=>{const a=-Math.PI/2+i*Math.PI/2,m=(st.s[k]??0)/10*R;return{x:c+Math.cos(a)*m,y:c+Math.sin(a)*m,ex:c+Math.cos(a)*R,ey:c+Math.sin(a)*R,col,set:st.s[k]!=null}});
+    const ring=k=>SL.map((_,i)=>{const a=-Math.PI/2+i*Math.PI/2;return f(c+Math.cos(a)*R*k)+','+f(c+Math.sin(a)*R*k)}).join(' ');
+    let defs='',bg='',val='';
+    pts.forEach((p,i)=>{const q=pts[(i+1)%4];
+      defs+=`<linearGradient id="rg${i}" gradientUnits="userSpaceOnUse" x1="${f(p.ex)}" y1="${f(p.ey)}" x2="${f(q.ex)}" y2="${f(q.ey)}"><stop offset="0" stop-color="${p.col}"/><stop offset="1" stop-color="${q.col}"/></linearGradient>`;
+      bg+=`<polygon points="${c},${c} ${f(p.ex)},${f(p.ey)} ${f(q.ex)},${f(q.ey)}" fill="url(#rg${i})" fill-opacity=".14"/>`;
+      val+=`<polygon points="${c},${c} ${f(p.x)},${f(p.y)} ${f(q.x)},${f(q.y)}" fill="url(#rg${i})" fill-opacity=".9"/>`;});
+    return `<defs>${defs}</defs>${bg}<polygon points="${ring(.5)}" fill="none" stroke="#ffffff22"/><polygon points="${ring(1)}" fill="none" stroke="#ffffff33"/>${val}`
+      +`<polygon points="${pts.map(p=>f(p.x)+','+f(p.y)).join(' ')}" fill="none" stroke="#fffaf3" stroke-width="1.5" stroke-linejoin="round" stroke-opacity=".9"/>`
+      +pts.map(p=>p.set?`<circle cx="${f(p.x)}" cy="${f(p.y)}" r="5" fill="${p.col}" stroke="#121316" stroke-width="2"/>`:'').join('');
   }
   const c=56,R=46,v=SL.map(([k],i)=>{const a=-Math.PI/2+i*Math.PI/2,m=(st.s[k]??0)/10*R;return[c+Math.cos(a)*m,c+Math.sin(a)*m]});
   const ring=f=>SL.map((_,i)=>{const a=-Math.PI/2+i*Math.PI/2;return(c+Math.cos(a)*R*f).toFixed(1)+','+(c+Math.sin(a)*R*f).toFixed(1)}).join(' ');
