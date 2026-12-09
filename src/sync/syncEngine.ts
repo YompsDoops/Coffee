@@ -1,0 +1,125 @@
+import type { JournalDB } from '../db/db';
+import type { Snapshot } from '../db/schema';
+import type { Auth } from './auth';
+import { AuthExpiredError, DriveError, type DriveApi } from './drive';
+import { mergeSnapshots, sameContent } from './merge';
+import { InvalidSnapshotError, NewerSchemaError, applySnapshot, exportSnapshot, migrateSnapshot } from './snapshot';
+
+export type SyncResult =
+  | { status: 'ok'; at: number }
+  | { status: 'needs-auth' }
+  | { status: 'offline' }
+  | { status: 'newer-schema' }
+  | { status: 'error'; message: string }
+  | { status: 'not-configured' };
+
+export interface SyncDeps {
+  db: JournalDB;
+  drive: DriveApi;
+  auth: Auth;
+  now?: () => number;
+  online?: () => boolean;
+}
+
+export const META_KEYS = {
+  lastSyncAt: 'lastSyncAt',
+  folderId: 'drive.folderId',
+  photosFolderId: 'drive.photosFolderId',
+  journalFileId: 'drive.journalFileId',
+} as const;
+
+const DRIVE_ID_KEYS = [META_KEYS.folderId, META_KEYS.photosFolderId, META_KEYS.journalFileId];
+
+async function getMetaString(db: JournalDB, key: string): Promise<string | undefined> {
+  const v = (await db.meta.get(key))?.value;
+  return typeof v === 'string' && v ? v : undefined;
+}
+
+export async function getLastSyncAt(db: JournalDB): Promise<number | null> {
+  const v = (await db.meta.get(META_KEYS.lastSyncAt))?.value;
+  return typeof v === 'number' && Number.isFinite(v) ? v : null;
+}
+
+const inFlight = new WeakMap<JournalDB, Promise<SyncResult>>();
+
+/** Single-flight per db: concurrent calls for the same db share one run. */
+export function runSync(deps: SyncDeps): Promise<SyncResult> {
+  const running = inFlight.get(deps.db);
+  if (running) return running;
+  const run = doSync(deps).finally(() => {
+    if (inFlight.get(deps.db) === run) inFlight.delete(deps.db);
+  });
+  inFlight.set(deps.db, run);
+  return run;
+}
+
+async function doSync({
+  db, drive, auth, now = Date.now, online = () => navigator.onLine,
+}: SyncDeps): Promise<SyncResult> {
+  if (!auth.configured) return { status: 'not-configured' };
+  if (!online()) return { status: 'offline' };
+  if (!auth.hasValidToken()) return { status: 'needs-auth' };
+
+  try {
+    // Folders (ids cached in meta).
+    const cached = {
+      folderId: await getMetaString(db, META_KEYS.folderId),
+      photosFolderId: await getMetaString(db, META_KEYS.photosFolderId),
+    };
+    const { folderId, photosFolderId } = await drive.ensureFolders(cached);
+    if (folderId !== cached.folderId || photosFolderId !== cached.photosFolderId) {
+      await db.meta.bulkPut([
+        { key: META_KEYS.folderId, value: folderId },
+        { key: META_KEYS.photosFolderId, value: photosFolderId },
+      ]);
+    }
+
+    await uploadPendingPhotos(db, drive, photosFolderId, now);
+
+    // Remote journal. Anything we cannot read is never overwritten.
+    const file = await drive.readJournal(folderId);
+    const remote: Snapshot | null = file ? migrateSnapshot(file.content) : null;
+
+    // R5: start is taken right before the export, so photo-upload bumps above are included and
+    // anything edited after the export stays pending.
+    const start = now();
+    const merged = mergeSnapshots(await exportSnapshot(db, start), remote);
+    await applySnapshot(db, merged);
+
+    let journalFileId = file?.fileId ?? null;
+    if (!remote || !sameContent(merged, remote)) {
+      journalFileId = await drive.writeJournal(folderId, merged, journalFileId);
+    }
+    await db.meta.bulkPut([
+      { key: META_KEYS.journalFileId, value: journalFileId },
+      { key: META_KEYS.lastSyncAt, value: start },
+    ]);
+    return { status: 'ok', at: start };
+  } catch (e) {
+    if (e instanceof AuthExpiredError) return { status: 'needs-auth' };
+    if (e instanceof NewerSchemaError) return { status: 'newer-schema' };
+    if (e instanceof DriveError && e.status === 404) {
+      await db.meta.bulkDelete(DRIVE_ID_KEYS).catch(() => undefined);
+    }
+    const message =
+      e instanceof InvalidSnapshotError
+        ? `The journal on Google Drive could not be read (${e.message}). It was left untouched.`
+        : e instanceof Error ? e.message : String(e);
+    return { status: 'error', message };
+  }
+}
+
+/** Uploads blobs of live photos that have no Drive file yet; skips metas without a local blob. */
+async function uploadPendingPhotos(db: JournalDB, drive: DriveApi, photosFolderId: string, now: () => number) {
+  const todo = await db.photos.filter((p) => p.deletedAt === null && p.driveFileId === null).toArray();
+  for (const meta of todo) {
+    const row = await db.photoBlobs.get(meta.id);
+    if (!row) continue;
+    const driveFileId = await drive.uploadPhoto(photosFolderId, meta.id, row.blob);
+    await db.transaction('rw', db.photos, async () => {
+      const cur = await db.photos.get(meta.id);
+      if (!cur || cur.driveFileId !== null) return;
+      await db.photos.put({ ...cur, driveFileId, updatedAt: Math.max(now(), cur.updatedAt + 1) });
+    });
+  }
+}
