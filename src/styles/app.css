@@ -563,6 +563,8 @@ select.field { width: auto; padding-right: 8px; }
   transition: opacity var(--dur) var(--ease);
 }
 .toast.on { opacity: 1; pointer-events: auto; }
+/* "New version available": same spot as the mockup toast (clear of the bottom bar and the Log button), stays until tapped. */
+.toast--update { z-index: 10; }
 .toast button { min-height: var(--tap); margin: -6px 0; padding: 0; background: none; border: 0; color: var(--on-ink); font-weight: 600; text-decoration: underline; cursor: pointer; }
 
 /* ---------- Cupboard ---------- */

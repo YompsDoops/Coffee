@@ -1,10 +1,11 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { makeDb, type JournalDB } from '../../db/db';
 import { saveDrink } from '../../db/repo';
 import { SyncProvider, useSync } from '../../sync/SyncProvider';
 import { FakeDrive, fakeAuth, type FakeAuth } from '../../test/fakes';
 import { AuthExpiredError } from '../../sync/drive';
+import { AppUpdateContext } from '../../pwa/update';
 import { SyncBanner } from './SyncBanner';
 
 let n = 0;
@@ -113,6 +114,24 @@ describe('SyncBanner', () => {
     expect(await screen.findByRole('status')).toHaveTextContent(
       'Your journal was updated by a newer version of this app. Reload to update.',
     );
+    expect(drive.calls.writeJournal).toBe(0);
+  });
+
+  it('applies a waiting app update when tapped on the newer-version message', async () => {
+    const db = freshDb();
+    await addDrink(db);
+    const drive = new FakeDrive();
+    drive.journal = { fileId: 'j', content: { schemaVersion: 2 } };
+    const apply = vi.fn();
+    render(
+      <AppUpdateContext.Provider value={{ waiting: true, apply }}>
+        <SyncProvider db={db} auth={fakeAuth({ valid: true })} drive={drive}>
+          <SyncBanner />
+        </SyncProvider>
+      </AppUpdateContext.Provider>,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: /Reload to update/ }));
+    expect(apply).toHaveBeenCalledOnce();
     expect(drive.calls.writeJournal).toBe(0);
   });
 
