@@ -101,8 +101,18 @@ async function liveFavourites(db: JournalDB): Promise<Favourite[]> {
   return all.sort((a, b) => a.rank - b.rank || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
 
+/**
+ * The favourites the ranking shows, in its order: live ones whose bean is live. listFavourites and
+ * moveFavourite both use this, so a move's index always means the same row the owner sees.
+ */
+async function shownFavourites(db: JournalDB): Promise<Favourite[]> {
+  const [favs, beans] = await Promise.all([liveFavourites(db), db.beans.toArray()]);
+  const live = new Set(beans.filter((b) => b.deletedAt === null).map((b) => b.id));
+  return favs.filter((f) => live.has(f.beanId));
+}
+
 export async function listFavourites(db: JournalDB): Promise<FavouriteView[]> {
-  const [favs, pairs, beans] = await Promise.all([liveFavourites(db), listPairs(db), listBeans(db)]);
+  const [favs, pairs, beans] = await Promise.all([shownFavourites(db), listPairs(db), listBeans(db)]);
   const beanMap = new Map(beans.map((b) => [b.id, b]));
   const pairMap = new Map(pairs.map((p) => [`${p.drinkType}\u0000${p.beanId}`, p]));
   const out: FavouriteView[] = [];
@@ -132,8 +142,8 @@ export async function addFavourite(db: JournalDB, drinkType: string, beanId: ID)
 }
 
 export async function moveFavourite(db: JournalDB, id: ID, toIndex: number): Promise<void> {
-  await db.transaction('rw', db.favourites, async () => {
-    const favs = await liveFavourites(db);
+  await db.transaction('rw', db.favourites, db.beans, async () => {
+    const favs = await shownFavourites(db);
     const moving = favs.find((f) => f.id === id);
     if (!moving) return;
     const others = favs.filter((f) => f.id !== id);
@@ -148,7 +158,7 @@ export async function moveFavourite(db: JournalDB, id: ID, toIndex: number): Pro
     else return;
     if (prev && next && !(rank > prev.rank && rank < next.rank)) {
       // Neighbours share a rank (two devices added favourites offline) or sit on adjacent floats:
-      // no distinct midpoint, so renumber everyone 1..n in the new order.
+      // no distinct midpoint, so renumber everyone shown 1..n in the new order.
       const ordered = [...others.slice(0, i), moving, ...others.slice(i)];
       for (const [k, f] of ordered.entries()) {
         if (f.rank !== k + 1 || f === moving) await db.favourites.put({ ...f, rank: k + 1, updatedAt: now });

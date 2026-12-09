@@ -151,4 +151,21 @@ describe('favourites', () => {
     await moveFavourite(db, 'f-b', 0);
     expect((await listFavourites(db)).map((f) => f.id)).toEqual(['f-b', 'f-a', 'f-c']);
   });
+  it('moveFavourite indexes the list listFavourites shows (favourites of deleted beans are skipped)', async () => {
+    const { db, mk, drink } = await setup();
+    const a = await mk('A'); const b = await mk('B'); const c = await mk('C');
+    for (const x of [a, b, c]) await drink(x.id, 'latte', 4);
+    const f1 = await addFavourite(db, 'latte', a.id);
+    await addFavourite(db, 'latte', b.id);
+    const f3 = await addFavourite(db, 'latte', c.id);
+    await deleteBean(db, b.id);
+    expect((await listFavourites(db)).map((f) => f.id)).toEqual([f1.id, f3.id]);
+    // the hidden favourite sits between the two shown: moving the first to the end must not land before it
+    await moveFavourite(db, f1.id, 1);
+    expect((await listFavourites(db)).map((f) => f.id)).toEqual([f3.id, f1.id]);
+    await moveFavourite(db, f3.id, 1);
+    expect((await listFavourites(db)).map((f) => f.id)).toEqual([f1.id, f3.id]);
+    await moveFavourite(db, f3.id, 0);
+    expect((await listFavourites(db)).map((f) => f.id)).toEqual([f3.id, f1.id]);
+  });
 });
