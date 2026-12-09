@@ -77,7 +77,14 @@ async function doSync({
     await uploadPendingPhotos(db, drive, photosFolderId, now);
 
     // Remote journal. Anything we cannot read is never overwritten.
+    const knownJournalId = await getMetaString(db, META_KEYS.journalFileId);
     const file = await drive.readJournal(folderId);
+    if (!file && knownJournalId) {
+      // We synced a journal here before and it is gone: most likely the folder was trashed (a cached
+      // folder id stays valid in Trash). Never start a fresh journal there; re-discover next time.
+      await clearDriveIds(db);
+      return { status: 'error', message: 'The journal on Google Drive was moved or deleted; its folder will be looked up again on the next sync.' };
+    }
     const remote: Snapshot | null = file ? migrateSnapshot(file.content) : null;
 
     // R5: start is taken right before the export, so photo-upload bumps above are included and
@@ -90,23 +97,33 @@ async function doSync({
     if (!remote || !sameContent(merged, remote)) {
       journalFileId = await drive.writeJournal(folderId, merged, journalFileId);
     }
+    // R7: start - 1 so an edit stamped in the same millisecond as start (after the export) stays pending.
     await db.meta.bulkPut([
       { key: META_KEYS.journalFileId, value: journalFileId },
-      { key: META_KEYS.lastSyncAt, value: start },
+      { key: META_KEYS.lastSyncAt, value: start - 1 },
     ]);
     return { status: 'ok', at: start };
   } catch (e) {
     if (e instanceof AuthExpiredError) return { status: 'needs-auth' };
     if (e instanceof NewerSchemaError) return { status: 'newer-schema' };
-    if (e instanceof DriveError && e.status === 404) {
-      await db.meta.bulkDelete(DRIVE_ID_KEYS).catch(() => undefined);
-    }
+    if (isNetworkError(e, online)) return { status: 'offline' };
+    if (e instanceof DriveError && e.status === 404) await clearDriveIds(db);
     const message =
       e instanceof InvalidSnapshotError
         ? `The journal on Google Drive could not be read (${e.message}). It was left untouched.`
         : e instanceof Error ? e.message : String(e);
     return { status: 'error', message };
   }
+}
+
+async function clearDriveIds(db: JournalDB): Promise<void> {
+  await db.meta.bulkDelete(DRIVE_ID_KEYS).catch(() => undefined);
+}
+
+/** fetch rejects with a TypeError when the network fails ("Failed to fetch", "Load failed", ...). */
+function isNetworkError(e: unknown, online: () => boolean): boolean {
+  if (!(e instanceof TypeError)) return false;
+  return !online() || /fetch|network|load failed/i.test(e.message);
 }
 
 /** Uploads blobs of live photos that have no Drive file yet; skips metas without a local blob. */

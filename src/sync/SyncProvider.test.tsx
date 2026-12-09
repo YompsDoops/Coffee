@@ -73,4 +73,25 @@ describe('SyncProvider', () => {
     expect(auth.preloadCalls).toBe(0);
     expect(drive.calls.ensureFolders).toBe(0);
   });
+
+  it('an edit whose debounce fires while a sync is in flight is synced by a follow-up run', async () => {
+    const db = freshDb();
+    const drive = new FakeDrive();
+    const d = await addDrink(db);
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    drive.hooks.writeJournal = async () => {
+      drive.hooks.writeJournal = undefined;
+      // Same record edited after the export: pending stays at 1 before and after this run.
+      await saveDrink(db, { ...d, notes: 'edited during sync' });
+      await gate; // hold the write until the edit's debounce has fired and joined this run
+    };
+    render(<SyncProvider db={db} auth={fakeAuth({ valid: true })} drive={drive}><Probe /></SyncProvider>);
+    await waitFor(() => expect(drive.calls.writeJournal).toBe(1));
+    await act(() => wait(WRITE_DEBOUNCE_MS + 300)); // debounce fires while the write is held
+    expect(drive.calls.readJournal).toBe(1); // it joined the in-flight run
+    release();
+    await waitFor(() => expect(drive.journalSnapshot().drinks[0].notes).toBe('edited during sync'), { timeout: 2000 });
+    await waitFor(() => expect(screen.getByTestId('probe')).toHaveTextContent('0|ok'));
+  }, 15_000);
 });

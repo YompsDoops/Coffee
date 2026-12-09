@@ -50,6 +50,7 @@ describe('runSync', () => {
     const drink = await saveDrink(db, { ...drinkInput(), photoId: photo.id });
     tick();
     drive.hooks.uploadPhoto = () => tick(); // time passes during the upload (R5: start is taken after it)
+    drive.hooks.readJournal = () => tick();
 
     const res = await sync(db, drive);
 
@@ -66,7 +67,7 @@ describe('runSync', () => {
     expect(remote.photos.find((p) => p.id === photo.id)?.driveFileId).toBe(local!.driveFileId);
 
     const lastSyncAt = await getLastSyncAt(db);
-    expect(lastSyncAt).toBe(clock);
+    expect(lastSyncAt).toBe(clock - 1); // R7
     expect(await pendingChangeCount(db, lastSyncAt!)).toBe(0);
     expect((await db.meta.get(META_KEYS.folderId))?.value).toBe('folder-1');
     expect((await db.meta.get(META_KEYS.photosFolderId))?.value).toBe('photos-1');
@@ -210,7 +211,7 @@ describe('runSync', () => {
     const res = await sync(db, drive);
     expect(res).toEqual({ status: 'ok', at: clock });
     expect(drive.calls.writeJournal).toBe(1);
-    expect(await getLastSyncAt(db)).toBe(clock);
+    expect(await getLastSyncAt(db)).toBe(clock - 1);
   });
 
   it('a 404 clears cached drive ids so the next sync re-discovers them', async () => {
@@ -261,5 +262,63 @@ describe('runSync', () => {
     tick();
     expect((await sync(db, drive)).status).toBe('ok');
     expect((await db.photos.get(photo.id))?.driveFileId).toBeTruthy();
+  });
+
+  it('R7: an edit stamped in the same millisecond as start stays pending', async () => {
+    const db = freshDb();
+    const drive = new FakeDrive();
+    const d = await saveDrink(db, drinkInput('original'));
+    tick();
+    drive.hooks.writeJournal = async () => {
+      drive.hooks.writeJournal = undefined;
+      await saveDrink(db, { ...drinkInput('same ms'), id: d.id }); // Date is frozen: updatedAt === start
+    };
+    expect((await sync(db, drive)).status).toBe('ok');
+    expect(await pendingChangeCount(db, (await getLastSyncAt(db))!)).toBe(1);
+  });
+
+  it('a journal that vanished while ids are cached (folder trashed) is an error, never a fresh write', async () => {
+    const db = freshDb();
+    const drive = new FakeDrive();
+    await saveDrink(db, drinkInput());
+    tick();
+    expect((await sync(db, drive)).status).toBe('ok');
+    const before = await getLastSyncAt(db);
+    const writes = drive.calls.writeJournal;
+
+    // Folder trashed: cached folder id still "works" but the journal is no longer found.
+    const trashed = drive.journal;
+    drive.journal = null;
+    tick();
+    await saveDrink(db, drinkInput('later'));
+    tick();
+    const res = await sync(db, drive);
+    expect(res.status).toBe('error');
+    expect(drive.calls.writeJournal).toBe(writes);
+    expect(drive.journal).toBeNull();
+    expect(await getLastSyncAt(db)).toBe(before);
+    expect(await db.meta.get(META_KEYS.folderId)).toBeUndefined();
+    expect(await db.meta.get(META_KEYS.photosFolderId)).toBeUndefined();
+    expect(await db.meta.get(META_KEYS.journalFileId)).toBeUndefined();
+
+    // Next sync re-discovers folders from scratch and succeeds.
+    drive.folderId = 'folder-2';
+    tick();
+    expect((await sync(db, drive)).status).toBe('ok');
+    expect(drive.ensureFoldersArgs.at(-1)).toEqual({});
+    expect(drive.journalSnapshot().drinks).toHaveLength(2);
+    expect(trashed).not.toBeNull();
+  });
+
+  it('a network TypeError mid-sync is offline, not error', async () => {
+    const db = freshDb();
+    const drive = new FakeDrive();
+    await saveDrink(db, drinkInput());
+    tick();
+    drive.fail('readJournal', new TypeError('Failed to fetch'));
+    expect(await sync(db, drive)).toEqual({ status: 'offline' });
+    expect(await getLastSyncAt(db)).toBeNull();
+    drive.fail('readJournal', new TypeError('x is not a function'));
+    expect((await sync(db, drive)).status).toBe('error'); // genuine bugs still surface
   });
 });

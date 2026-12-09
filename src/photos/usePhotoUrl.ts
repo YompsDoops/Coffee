@@ -33,29 +33,65 @@ export function usePhotoUrl(photoId: ID | null | undefined): string | null {
   const auth = sync?.auth ?? null;
   const canDownload = !!drive && !!auth && auth.hasValidToken();
   const attempted = useRef(new Set<ID>());
+  const [found, setFound] = useState<{ id: ID; blob: Blob } | null>(null);
+  /** Photo id whose local blob is known to be missing. */
+  const [missingId, setMissingId] = useState<ID | null>(null);
   const [url, setUrl] = useState<string | null>(null);
-
+  const currentId = useRef(photoId);
+  currentId.current = photoId;
+  const live = useRef(true);
   useEffect(() => {
-    setUrl(null);
+    live.current = true;
+    return () => {
+      live.current = false;
+    };
+  }, []);
+
+  // 1. Local blob. Does not depend on the token, so local photos keep their URL when it changes.
+  useEffect(() => {
+    setFound(null);
+    setMissingId(null);
     if (!photoId) return;
     let cancelled = false;
-    let created: string | null = null;
-    (async () => {
-      let blob = (await db.photoBlobs.get(photoId))?.blob ?? null;
-      if (!blob && canDownload && drive && !attempted.current.has(photoId)) {
-        attempted.current.add(photoId);
-        blob = await downloadToLocal(db, drive, photoId);
-      }
-      if (cancelled || !blob) return;
-      created = URL.createObjectURL(blob);
-      setUrl(created);
-    })().catch(() => {
-      /* missing photo: show the placeholder */
-    });
+    db.photoBlobs.get(photoId).then(
+      (row) => {
+        if (cancelled) return;
+        if (row) setFound({ id: photoId, blob: row.blob });
+        else setMissingId(photoId);
+      },
+      () => undefined, // unreadable: show the placeholder
+    );
     return () => {
       cancelled = true;
-      if (created) URL.revokeObjectURL(created);
     };
-  }, [photoId, db, drive, canDownload]);
+  }, [photoId, db]);
+
+  // 2. Missing locally: fetch from Drive once per photo per mount, when a token is valid.
+  useEffect(() => {
+    if (!photoId || missingId !== photoId || !canDownload || !drive) return;
+    if (attempted.current.has(photoId)) return;
+    attempted.current.add(photoId);
+    // Not cancelled when the token flips mid-download (there is no second attempt); the result is
+    // only dropped if the hook has moved on to another photo or unmounted.
+    downloadToLocal(db, drive, photoId).then(
+      (blob) => {
+        if (blob && live.current && currentId.current === photoId) setFound({ id: photoId, blob });
+      },
+      () => undefined,
+    );
+  }, [photoId, missingId, canDownload, drive, db]);
+
+  // 3. Object URL for the current blob, revoked when it changes or on unmount.
+  const blob = found && found.id === photoId ? found.blob : null;
+  useEffect(() => {
+    if (!blob) {
+      setUrl(null);
+      return;
+    }
+    const created = URL.createObjectURL(blob);
+    setUrl(created);
+    return () => URL.revokeObjectURL(created);
+  }, [blob]);
+
   return url;
 }

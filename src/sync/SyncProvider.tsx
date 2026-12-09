@@ -64,6 +64,11 @@ export function SyncProvider(props: { children: ReactNode; auth?: Auth; drive?: 
   const [syncing, setSyncing] = useState(false);
   const mounted = useRef(true);
   const lastStatus = useRef<SyncResult['status'] | null>(null);
+  // Runs this provider is awaiting, and whether a trigger joined one of them. A joined run may have
+  // exported before the change that caused the trigger, so one follow-up run is made afterwards.
+  const inFlight = useRef(0);
+  const followUp = useRef(false);
+  const silentSyncRef = useRef<() => void>(() => undefined);
 
   const syncNow = useCallback(
     async (fromUserGesture: boolean): Promise<SyncResult> => {
@@ -82,11 +87,20 @@ export function SyncProvider(props: { children: ReactNode; auth?: Auth; drive?: 
           return finish({ status: 'needs-auth' }); // includes the user closing the popup
         }
       }
+      if (inFlight.current > 0) followUp.current = true;
+      inFlight.current++;
       setSyncing(true);
       try {
         return finish(await runSync({ db, drive: driveApi, auth }));
       } finally {
-        if (mounted.current) setSyncing(false);
+        inFlight.current--;
+        if (inFlight.current === 0) {
+          if (mounted.current) setSyncing(false);
+          if (followUp.current) {
+            followUp.current = false;
+            if (mounted.current && lastStatus.current === 'ok') silentSyncRef.current();
+          }
+        }
       }
     },
     [auth, driveApi, db],
@@ -95,6 +109,7 @@ export function SyncProvider(props: { children: ReactNode; auth?: Auth; drive?: 
   const silentSync = useCallback(() => {
     if (auth.configured && auth.hasValidToken() && lastStatus.current !== 'needs-auth') void syncNow(false);
   }, [auth, syncNow]);
+  silentSyncRef.current = silentSync;
 
   // Mount: preload GIS (so a later tap can open the popup synchronously) and sync if we can.
   useEffect(() => {

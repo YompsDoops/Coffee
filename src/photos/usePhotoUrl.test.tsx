@@ -67,4 +67,41 @@ describe('usePhotoUrl', () => {
     await new Promise((r) => setTimeout(r, 20));
     expect(result.current).toBeNull();
   });
+
+  it('keeps the URL of a local photo when token validity changes', async () => {
+    const db = freshDb();
+    await db.photoBlobs.put({ id: 'local1', blob: new Blob(['x'], { type: 'image/jpeg' }) });
+    const auth = fakeAuth({ valid: false });
+    const drive = new FakeDrive();
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <SyncProvider db={db} auth={auth} drive={drive}>{children}</SyncProvider>
+    );
+    const { result, rerender } = renderHook(() => usePhotoUrl('local1'), { wrapper });
+    await waitFor(() => expect(result.current).toMatch(/^blob:/));
+    const first = result.current;
+    auth.valid = true;
+    rerender();
+    await new Promise((r) => setTimeout(r, 30));
+    expect(result.current).toBe(first);
+    expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
+    expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+    expect(drive.calls.downloadPhoto).toBe(0);
+  });
+
+  it('downloads once the token becomes valid', async () => {
+    const db = freshDb();
+    const drive = new FakeDrive();
+    await seedRemotePhoto(db, drive);
+    const auth = fakeAuth({ valid: false });
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <SyncProvider db={db} auth={auth} drive={drive}>{children}</SyncProvider>
+    );
+    const { result, rerender } = renderHook(() => usePhotoUrl('p1'), { wrapper });
+    await new Promise((r) => setTimeout(r, 30));
+    expect(result.current).toBeNull();
+    auth.valid = true;
+    rerender();
+    await waitFor(() => expect(result.current).toMatch(/^blob:/));
+    expect(drive.calls.downloadPhoto).toBe(1);
+  });
 });
