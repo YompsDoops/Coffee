@@ -7,6 +7,11 @@ import './styles/tokens.css';
 import './styles/app.css';
 import { SyncProvider } from './sync/SyncProvider';
 import { BottomNav } from './ui/components/BottomNav';
+import { BeanDetail } from './ui/screens/BeanDetail';
+import { BeanEdit } from './ui/screens/BeanEdit';
+import { Cupboard } from './ui/screens/Cupboard';
+import { GuideEntry } from './ui/screens/GuideEntry';
+import { HallOfFame } from './ui/screens/HallOfFame';
 import { Journal } from './ui/screens/Journal';
 import { LogDrink } from './ui/screens/LogDrink';
 
@@ -22,7 +27,7 @@ function Shell() {
   );
 }
 
-/** Full-screen pages (Log a drink): the same column, no bottom bar. */
+/** Full-screen pages (Log a drink, guide entry, bean edit): the same column, no bottom bar. */
 function FullScreen() {
   return (
     <main className="phone phone--full">
@@ -39,8 +44,6 @@ const placeholder = (title: string) => () => (
   </>
 );
 
-const Cupboard = placeholder('Cupboard');
-const Fame = placeholder('Hall of Fame');
 const Profile = placeholder('Profile');
 const Settings = placeholder('Settings');
 
@@ -55,13 +58,17 @@ export default function App() {
           <Route element={<Shell />}>
             <Route path="/" element={<Journal />} />
             <Route path="/cupboard" element={<Cupboard />} />
-            <Route path="/fame" element={<Fame />} />
+            <Route path="/fame" element={<HallOfFame />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/settings" element={<Settings />} />
+            <Route path="/beans/:id" element={<BeanDetail />} />
           </Route>
           <Route element={<FullScreen />}>
             <Route path="/log" element={<LogDrink />} />
             <Route path="/log/:id" element={<LogDrink />} />
+            <Route path="/guide/:id" element={<GuideEntry />} />
+            <Route path="/beans/new" element={<BeanEdit />} />
+            <Route path="/beans/:id/edit" element={<BeanEdit />} />
           </Route>
         </Routes>
       </HashRouter>

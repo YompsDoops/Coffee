@@ -14,4 +14,10 @@ describe('BottomNav', () => {
     expect(screen.getByRole('link', { name: 'Cupboard' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: 'Journal' })).not.toHaveAttribute('aria-current');
   });
+
+  it('BottomNav: on a bean page, keeps the tab it was opened from lit', () => {
+    render(<MemoryRouter initialEntries={[{ pathname: '/beans/b1', state: { tab: '/fame' } }]}><BottomNav /></MemoryRouter>);
+    expect(screen.getByRole('link', { name: 'Hall of Fame' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Journal' })).not.toHaveAttribute('aria-current');
+  });
 });

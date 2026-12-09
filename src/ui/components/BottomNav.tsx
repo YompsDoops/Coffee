@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 
 /** Line icons from the approved mockup (24×24, 1.5 stroke). */
 const ICONS = {
@@ -46,12 +46,18 @@ const DESTINATIONS = [
   { to: '/settings', label: 'Settings', icon: ICONS.settings },
 ] as const;
 
+/** Pages under a tab that keep that tab lit (they are passed `state.tab` by the link that opened them). */
+const UNDER_A_TAB = /^\/beans\/[^/]+$/;
+
 /** The app's only navigation: a fixed bottom bar (no top tabs, owner's decision). */
 export function BottomNav() {
+  const { pathname, state } = useLocation();
+  const from = UNDER_A_TAB.test(pathname) ? (state as { tab?: unknown } | null)?.tab : undefined;
+  const current = typeof from === 'string' ? from : pathname;
   return (
     <nav className="nav" aria-label="App">
       {DESTINATIONS.map((d) => (
-        <NavLink key={d.to} to={d.to} end>
+        <Link key={d.to} to={d.to} aria-current={current === d.to ? 'page' : undefined}>
           <svg
             viewBox="0 0 24 24"
             fill="none"
@@ -64,7 +70,7 @@ export function BottomNav() {
             {d.icon}
           </svg>
           {d.label}
-        </NavLink>
+        </Link>
       ))}
     </nav>
   );

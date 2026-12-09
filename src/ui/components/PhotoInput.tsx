@@ -5,7 +5,8 @@ import { usePhotoUrl } from '../../photos/usePhotoUrl';
 /** A newly chosen file, a saved photo's id, or nothing. */
 export type PhotoValue = File | ID | null;
 
-function useFileUrl(file: File | null): string | null {
+/** Object URL for a chosen (not yet saved) file, revoked when it changes or unmounts. */
+export function useFileUrl(file: File | null): string | null {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     if (!file) { setUrl(null); return; }
