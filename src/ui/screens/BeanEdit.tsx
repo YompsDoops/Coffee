@@ -120,6 +120,8 @@ export function BeanEdit(props: { db?: JournalDB; decoder?: Decoder }) {
   /** Saved, but a photo couldn't be read: show the notice, then leave. */
   const [savedId, setSavedId] = useState<ID | null>(null);
   const busy = useRef(false);
+  /** A photo could not be read on an earlier (failed) save attempt; still tell the owner on success. */
+  const photoFailedBefore = useRef(false);
   const roasters = useLiveQuery(async () => (await db.roasters.toArray()).filter((r) => r.deletedAt === null), [db]);
 
   useEffect(() => {
@@ -156,17 +158,31 @@ export function BeanEdit(props: { db?: JournalDB; decoder?: Decoder }) {
     busy.current = true;
     setSaving(true);
     try {
-      let photoFailed = false;
       const photoIds: ID[] = [];
-      for (const p of form.photos) {
-        if (typeof p === 'string') { photoIds.push(p); continue; }
-        try {
-          photoIds.push((await savePhotoFromFile(db, p, props.decoder)).id);
-        } catch (e) {
-          if (!(e instanceof PhotoError)) throw e;
-          photoFailed = true;
+      const stored = new Map<File, ID | null>(); // null: could not be read, dropped
+      try {
+        for (const p of form.photos) {
+          if (typeof p === 'string') { photoIds.push(p); continue; }
+          try {
+            const saved = (await savePhotoFromFile(db, p, props.decoder)).id;
+            stored.set(p, saved);
+            photoIds.push(saved);
+          } catch (e) {
+            if (!(e instanceof PhotoError)) throw e;
+            stored.set(p, null);
+            photoFailedBefore.current = true;
+          }
+        }
+      } finally {
+        // Written back so a retry after a later failure reuses the stored photos instead of saving them again.
+        if (stored.size) {
+          setForm((f) => (f ? {
+            ...f,
+            photos: f.photos.flatMap((p) => (typeof p === 'string' || !stored.has(p) ? [p] : stored.get(p) ? [stored.get(p)!] : [])),
+          } : f));
         }
       }
+      const photoFailed = photoFailedBefore.current;
       const roaster = await findOrCreateRoaster(db, form.roaster);
       const opt = (v: string) => v.trim() || undefined;
       const input: BeanInput = {

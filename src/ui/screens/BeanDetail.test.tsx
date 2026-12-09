@@ -173,4 +173,25 @@ describe('BeanEdit', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Add the roaster and the bean name.');
     expect((await db.beans.get(geo.id))!.name).toBe('Geometry');
   });
+
+  it('retry after a failed save reuses the bag photos already saved', async () => {
+    const geo = await geometry();
+    renderAt(`/beans/${geo.id}/edit`);
+    const add = await screen.findByLabelText('Add a bag photo');
+    fireEvent.change(add, { target: { files: [new File(['x'], 'a.jpg', { type: 'image/jpeg' })] } });
+    fireEvent.change(add, { target: { files: [new File(['y'], 'b.jpg', { type: 'image/jpeg' })] } });
+    const put = vi.spyOn(db.beans, 'put').mockRejectedValueOnce(new Error('disk full'));
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    fireEvent.click(screen.getByRole('button', { name: 'Save bean' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't save");
+    expect(await db.photos.count()).toBe(2);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save bean' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Save bean' }));
+    await screen.findByRole('heading', { level: 1, name: 'Geometry' });
+    expect(put).toHaveBeenCalledTimes(2);
+    expect(await db.photos.count()).toBe(2);
+    const ids = (await db.beans.get(geo.id))!.photoIds;
+    expect(ids).toHaveLength(2);
+    expect((await db.photos.toArray()).map((p) => p.id).sort()).toEqual([...ids].sort());
+  });
 });

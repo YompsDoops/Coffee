@@ -30,7 +30,8 @@ type PlaceChoice = { id: ID } | { newName: string };
 type BeanChoice =
   | { kind: 'none' }
   | { kind: 'existing'; id: ID }
-  | { kind: 'new'; roaster: string; name: string; photo: File | null }
+  /** `photo` becomes the saved photo's id once Save has stored it (so a retry does not store it twice). */
+  | { kind: 'new'; roaster: string; name: string; photo: PhotoValue }
   | { kind: 'unknown'; label: string };
 
 interface Form {
@@ -47,6 +48,16 @@ interface Form {
 }
 
 const norm = (s: string) => s.trim().toLowerCase();
+
+const fileKeys = new WeakMap<File, number>();
+let nextFileKey = 0;
+/** A comparable form: chosen files by identity (JSON would turn every File into {}). */
+const formKey = (f: Form) =>
+  JSON.stringify(f, (_k, v: unknown) => {
+    if (!(v instanceof File)) return v;
+    if (!fileKeys.has(v)) fileKeys.set(v, ++nextFileKey);
+    return `file:${fileKeys.get(v)}`;
+  });
 const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const stamp = (t: number) => {
   const d = new Date(t);
@@ -243,6 +254,8 @@ export function LogDrink(props: { db?: JournalDB; decoder?: Decoder }) {
   const [notice, setNotice] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [now] = useState(() => Date.now());
+  /** A photo could not be read on an earlier (failed) save attempt; still tell the owner on success. */
+  const photoFailedBefore = useRef(false);
 
   useEffect(() => {
     let live = true;
@@ -269,7 +282,13 @@ export function LogDrink(props: { db?: JournalDB; decoder?: Decoder }) {
     return () => clearTimeout(t);
   }, [notice, navigate]);
 
-  const close = () => (location.key === 'default' ? navigate('/') : navigate(-1));
+  const leave = () => (location.key === 'default' ? navigate('/') : navigate(-1));
+  // Closing an unsaved, changed form asks first; an untouched (or already saved) one closes at once.
+  const dirty = !!form && !!loaded && !notice && formKey(form) !== formKey(loaded.form);
+  const close = () => {
+    if (dirty && !window.confirm('Discard this drink?')) return;
+    leave();
+  };
   const editing = !!id;
   const title = editing ? 'Edit drink' : 'New drink';
   const header = (
@@ -346,20 +365,31 @@ export function LogDrink(props: { db?: JournalDB; decoder?: Decoder }) {
       if (bean.kind === 'unknown') unknownBeanLabel = bean.label.trim() || undefined;
       if (bean.kind === 'new') {
         const roaster = await findOrCreateRoaster(db, bean.roaster);
-        const bagId = bean.photo ? await savePhoto(bean.photo) : null;
-        if (bean.photo && !bagId) photoFailed = true;
+        let bagId = typeof bean.photo === 'string' ? bean.photo : null;
+        if (bean.photo instanceof File) {
+          bagId = await savePhoto(bean.photo);
+          if (!bagId) photoFailed = photoFailedBefore.current = true;
+          // Written back so a retry after a later failure reuses this photo instead of storing it again.
+          const kept = bagId;
+          setForm((f) => (f && f.bean.kind === 'new' ? { ...f, bean: { ...f.bean, photo: kept } } : f));
+        }
         const saved = await saveBean(db, {
           roasterId: roaster.id, name: bean.name, origin: '', process: 'unknown', roastLevel: 'unknown',
           roasterNotes: '', photoIds: bagId ? [bagId] : [], wouldRebuy: false, onHand: place?.kind === 'home',
         });
         beanId = saved.id;
+        // A retry reuses this bean rather than creating a second one.
+        setForm((f) => (f ? { ...f, bean: { kind: 'existing', id: saved.id } } : f));
       }
 
       let photoId: ID | null = typeof form.photo === 'string' ? form.photo : null;
       if (form.photo instanceof File) {
         photoId = await savePhoto(form.photo);
-        if (!photoId) photoFailed = true;
+        if (!photoId) photoFailed = photoFailedBefore.current = true;
+        const kept = photoId;
+        setForm((f) => (f ? { ...f, photo: kept } : f));
       }
+      if (photoFailedBefore.current) photoFailed = true;
 
       let drinkType = typeOption?.value ?? form.drinkType;
       if (!typeOption) {

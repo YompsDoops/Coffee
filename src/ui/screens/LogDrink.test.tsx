@@ -345,10 +345,68 @@ describe('LogDrink', () => {
   });
 
   it('close goes back to the previous screen', async () => {
+    vi.stubGlobal('confirm', vi.fn(() => { throw new Error('should not ask'); }));
     renderLog();
     await saveButton();
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(await screen.findByText('journal home')).toBeInTheDocument();
     expect(await listDrinks(db)).toHaveLength(0);
+  });
+
+  it('retry after a failed save reuses the bean and photos already created', async () => {
+    const ok: Decoder = {
+      decode: async () => ({ width: 10, height: 10, draw: async () => new Blob(['j'], { type: 'image/jpeg' }) }),
+    };
+    renderLog('/log', { decoder: ok });
+    await saveButton();
+    fireEvent.click(chip('Espresso'));
+    await newBean('Onyx', 'Geometry');
+    fireEvent.change(screen.getByLabelText('Bag photo'), { target: { files: [new File(['b'], 'bag.jpg')] } });
+    fireEvent.change(screen.getByLabelText('Add a photo'), { target: { files: [new File(['x'], 'cup.jpg')] } });
+    rate(4);
+    const put = vi.spyOn(db.drinks, 'put').mockRejectedValueOnce(new Error('disk full'));
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    fireEvent.click(await saveButton());
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't save");
+    expect(await db.beans.count()).toBe(1);
+    expect(await db.photos.count()).toBe(2);
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save to journal' })).toBeEnabled());
+    await save();
+    expect(put).toHaveBeenCalledTimes(2);
+    expect(await db.beans.count()).toBe(1);
+    expect(await db.photos.count()).toBe(2);
+    const [d] = await listDrinks(db);
+    const bean = (await db.beans.toArray())[0];
+    expect(d.beanId).toBe(bean.id);
+    expect(bean.photoIds).toHaveLength(1);
+    expect(d.photoId).toBeTruthy();
+    expect(d.photoId).not.toBe(bean.photoIds[0]);
+  });
+
+  it('close with nothing entered leaves at once; with changes it asks first', async () => {
+    const confirm = vi.fn(() => false);
+    vi.stubGlobal('confirm', confirm);
+    renderLog();
+    await saveButton();
+    fireEvent.click(chip('Espresso'));
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(confirm).toHaveBeenCalledWith('Discard this drink?');
+    expect(screen.getByRole('heading', { name: 'New drink' })).toBeInTheDocument();
+    confirm.mockReturnValue(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(await screen.findByText('journal home')).toBeInTheDocument();
+    expect(await listDrinks(db)).toHaveLength(0);
+  });
+
+  it('close on an unchanged edit does not ask', async () => {
+    const confirm = vi.fn(() => false);
+    vi.stubGlobal('confirm', confirm);
+    const d = await drink({ notes: 'kept' });
+    renderLog(`/log/${d.id}`);
+    await saveButton();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(await screen.findByText('journal home')).toBeInTheDocument();
+    expect(confirm).not.toHaveBeenCalled();
   });
 });
