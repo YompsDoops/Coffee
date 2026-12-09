@@ -29,7 +29,9 @@ export class JournalDB extends Dexie {
       photoBlobs: 'id',
       meta: 'key',
     });
-    this.version(2).stores({ favourites: 'id, updatedAt, beanId' });
+    this.version(2).stores({ favourites: 'id, updatedAt, beanId' }).upgrade((tx) =>
+      // Backfill without touching updatedAt so the migration is not a pending change.
+      tx.table('beans').toCollection().modify((b) => { if (b.onHand === undefined) b.onHand = false; }));
     this.on('populate', (tx) => {
       tx.table('meta').put({ key: 'schemaVersion', value: SCHEMA_VERSION });
     });
