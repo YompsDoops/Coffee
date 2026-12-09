@@ -131,6 +131,16 @@ export function SyncProvider(props: { children: ReactNode; auth?: Auth; drive?: 
     return () => window.removeEventListener('online', onOnline);
   }, [auth, silentSync]);
 
+  // Back to the foreground (an installed PWA resumes without re-mounting): sync if we can, unless a
+  // run is already going.
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && inFlight.current === 0) silentSync();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [silentSync]);
+
   // After local writes: debounce, then sync if anything is pending.
   const pending = local?.pending ?? 0;
   const latestWrite = local?.latestWrite;

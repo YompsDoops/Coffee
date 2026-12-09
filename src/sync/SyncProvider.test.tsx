@@ -1,5 +1,5 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { makeDb, type JournalDB } from '../db/db';
 import { saveDrink } from '../db/repo';
 import { FakeDrive, fakeAuth } from '../test/fakes';
@@ -62,6 +62,34 @@ describe('SyncProvider', () => {
     });
     await waitFor(() => expect(screen.getByTestId('probe')).toHaveTextContent('0|ok|true'));
     expect(drive.calls.ensureFolders).toBe(1);
+  });
+
+  it('syncs when the app comes back to the foreground, but only when it can sync silently', async () => {
+    const db = freshDb();
+    const drive = new FakeDrive();
+    const auth = fakeAuth({ valid: false });
+    let state: DocumentVisibilityState = 'hidden';
+    const spy = vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => state);
+    const show = async (v: DocumentVisibilityState) => {
+      state = v;
+      await act(async () => {
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+    };
+    try {
+      render(<SyncProvider db={db} auth={auth} drive={drive}><Probe /></SyncProvider>);
+      await waitFor(() => expect(screen.getByTestId('probe')).toHaveTextContent('0|null|false'));
+      await show('visible'); // no valid token: nothing happens
+      expect(drive.calls.ensureFolders).toBe(0);
+      auth.valid = true;
+      await show('hidden'); // going to the background does not sync
+      expect(drive.calls.ensureFolders).toBe(0);
+      await show('visible');
+      await waitFor(() => expect(screen.getByTestId('probe')).toHaveTextContent('0|ok|true'));
+      expect(drive.calls.ensureFolders).toBe(1);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('exposes no drive and never syncs when not configured', async () => {
