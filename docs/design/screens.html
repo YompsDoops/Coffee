@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Espresso Journal screens</title>
+<meta name="claude:search" content="Phone mock-ups of a dark, refined espresso tasting-journal app: the journal list, a bean page with bag art and taste chart, a rebuy shelf of coffee bags, and a tasting-profile screen with charts. Tap the tabs to move between screens. Sample data.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday tool, refined; a coffee menu more than a dashboard
+   IDEA the approved Log-a-drink style (E) carried to every screen: warm espresso-black, serif for names and numbers, bag prints as the colour
+   PICTURE each screen is a working phone mock-up; bag art leads Bean and Rebuy, charts lead Profile
+   COLOUR ground #110f0e, ink #f3eee6, mute #8f887e, hairline #2b2724; flavour and taste colours; orange #f0883e for stars and the one highlight
+   TYPE Instrument Serif + Geist
+   LAYOUT one phone column; tabs above; bottom navigation inside the phone */
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+:root{--page:#0b0a09;--bg:#110f0e;--ink:#f3eee6;--mute:#8f887e;--line:#2b2724;--card:#191614;--or:#f0883e;--f:'Geist',system-ui,sans-serif;--fd:'Instrument Serif',Georgia,serif;color-scheme:dark}
+body{background:var(--page);color:var(--ink);font:15px/1.45 var(--f);overflow-x:clip}
+button,input{font:inherit;color:inherit}
+a{color:inherit}
+.switch{position:sticky;top:0;z-index:9;display:flex;gap:6px;padding:10px 12px;background:var(--page);overflow-x:auto;scrollbar-width:none}
+.switch button{flex:none;min-height:40px;padding:0 15px;border-radius:999px;border:1px solid var(--line);background:none;cursor:pointer;font-size:14px}
+.switch button[aria-pressed=true]{background:var(--ink);color:#15120f;border-color:var(--ink);font-weight:500}
+.note{max-width:420px;margin:0 auto;padding:0 16px 10px;font-size:13px;color:var(--mute)}
+.phone{max-width:420px;margin:0 auto 32px;background:var(--bg);border-radius:32px;overflow:hidden;position:relative;min-height:760px;padding-bottom:170px}
+@media(max-width:480px){.phone{border-radius:0;margin-bottom:0}}
+.bar{display:flex;justify-content:space-between;align-items:center;padding:16px 20px 4px;font-size:14px;color:var(--mute);min-height:44px}
+h1{font:400 42px/1 var(--fd);letter-spacing:-.01em;margin:8px 20px 16px}
+h2{font:400 26px/1.05 var(--fd);margin:0}
+.sec{padding:14px 20px}
+.lab{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--mute);margin-bottom:10px}
+.lab span{color:var(--ink);opacity:.7}
+.serif{font-family:var(--fd)}
+.mute{color:var(--mute)}
+.small{font-size:13px}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;padding:3px 8px;border-radius:6px;background:color-mix(in srgb,var(--c) 22%,transparent);color:color-mix(in srgb,var(--c) 45%,#fff);white-space:nowrap}
+.tags{display:flex;flex-wrap:wrap;gap:5px}
+.stars{display:inline-flex;gap:2px;vertical-align:-2px}
+.stars svg{width:13px;height:13px}
+.search{display:flex;align-items:center;gap:10px;margin:0 20px 6px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:12px;color:var(--mute)}
+.search svg{width:16px;height:16px;flex:none}
+.search input{flex:1;background:none;border:0;outline:0;font-size:16px;color:var(--ink)}
+.sync{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 20px 4px;min-height:48px;padding:0 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:14px;width:calc(100% - 40px);text-align:left;cursor:pointer}
+.sync b{font-weight:500}
+.sync i{width:8px;height:8px;border-radius:50%;background:var(--or);flex:none}
+.day{padding:18px 20px 4px;font-size:13px;color:var(--mute)}
+.entry{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 20px;border-bottom:1px solid var(--line)}
+.entry .thumb{width:48px;aspect-ratio:3/4;border-radius:6px;overflow:hidden;box-shadow:0 0 0 1px #ffffff14}
+.entry .thumb.none{display:grid;place-items:center;background:var(--card);font:400 20px var(--fd);color:var(--mute)}
+.entry .t{font:400 21px/1.1 var(--fd)}
+.entry .m{font-size:13px;color:var(--mute);margin:2px 0 6px}
+.entry .r{text-align:right;font:400 22px/1 var(--fd);white-space:nowrap}
+.entry .r small{display:block;font:12px var(--f);color:var(--mute);margin-top:6px}
+svg.art{display:block;width:100%;height:100%}
+.fab{position:fixed;right:max(20px,calc(50% - 190px));bottom:calc(92px + env(safe-area-inset-bottom));z-index:6;min-height:52px;padding:0 20px;border-radius:14px;border:0;background:var(--ink);color:#15120f;font-weight:500;display:flex;align-items:center;gap:8px;box-shadow:0 10px 30px #000a;cursor:pointer}
+.nav{position:fixed;z-index:6;left:50%;transform:translateX(-50%);width:min(420px,100%);bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--line);background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);padding:6px 4px calc(10px + env(safe-area-inset-bottom))}
+.nav button{display:grid;justify-items:center;gap:3px;min-height:52px;background:none;border:0;font-size:11.5px;color:var(--mute);cursor:pointer;padding:6px 0}
+.nav svg{width:22px;height:22px}
+.nav button[aria-current=page]{color:var(--ink)}
+.hero{height:330px;position:relative;overflow:hidden;display:grid;place-items:center;background:radial-gradient(120% 90% at 50% 30%,color-mix(in srgb,var(--h) 55%,#110f0e),#110f0e 75%)}
+.hero .pic{width:168px;aspect-ratio:3/4;border-radius:12px;overflow:hidden;box-shadow:0 30px 50px #000000b0,0 0 0 1px #ffffff1f;transform:rotate(-2deg);margin-top:-10px}
+.hero .back{position:absolute;top:16px;left:16px;width:44px;height:44px;border-radius:50%;border:0;background:#110f0ecc;display:grid;place-items:center;cursor:pointer}
+.hero .back svg{width:18px;height:18px}
+.hero::after{content:"";position:absolute;inset:auto 0 0 0;height:90px;background:linear-gradient(transparent,var(--bg))}
+.bname{font:400 46px/1 var(--fd);margin:-18px 20px 6px;position:relative}
+.entry.plain{grid-template-columns:minmax(0,1fr) auto}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;padding:10px 20px 4px}
+.facts div{font-size:13px;color:var(--mute)}
+.facts b{display:block;font:400 19px/1.2 var(--fd);color:var(--ink)}
+.toggle{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:14px 20px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;cursor:pointer;width:calc(100% - 40px);background:none;text-align:left}
+.toggle b{font-weight:500;display:block}
+.toggle small{color:var(--mute);font-size:13px}
+.sw{width:50px;height:30px;border-radius:99px;background:#2b2724;position:relative;flex:none;transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--mute);transition:transform .2s,background .2s}
+.toggle[aria-pressed=true] .sw{background:var(--ink)}
+.toggle[aria-pressed=true] .sw::after{transform:translateX(20px);background:#15120f}
+.vs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.vs h3{font:400 13px var(--f);color:var(--mute);margin:0 0 8px}
+.tastebox{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;align-items:center}
+.tastebox svg{width:150px;height:150px}
+.legend{display:grid;gap:8px;font-size:14px}
+.legend div{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;background:var(--c)}
+.legend b{font:400 19px var(--fd)}
+.buy{display:flex;justify-content:space-between;align-items:center;margin:4px 20px 0;min-height:48px;padding:0 16px;border-radius:12px;background:var(--card);text-decoration:none;font-size:14px}
+.shelf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 14px;padding:6px 20px 20px}
+.bag{display:block;text-decoration:none}
+.bag .pic{aspect-ratio:3/4;border-radius:10px;overflow:hidden;box-shadow:0 14px 26px #00000080,0 0 0 1px #ffffff14;position:relative}
+.bag .rank{position:absolute;top:8px;left:8px;min-width:26px;height:26px;padding:0 7px;border-radius:99px;background:#110f0ed9;font:400 16px/26px var(--fd);text-align:center}
+.bag h2{font-size:22px;margin:12px 0 2px}
+.bag p{margin:0;font-size:13px;color:var(--mute)}
+.bag .row{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font:400 19px var(--fd)}
+.bag .row a{font:500 13px var(--f);padding:6px 10px;border:1px solid var(--line);border-radius:8px;text-decoration:none}
+.headline{font:400 30px/1.12 var(--fd);margin:4px 20px 18px;text-wrap:balance}
+.headline em{color:var(--or);font-style:italic}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 20px;border:1px solid var(--line);border-radius:14px}
+.stats div{padding:12px 14px;font-size:12.5px;color:var(--mute)}
+.stats div+div{border-left:1px solid var(--line)}
+.stats b{display:block;font:400 30px/1.05 var(--fd);color:var(--ink)}
+.bigradar{display:grid;justify-items:center}
+.bigradar svg{width:220px;height:220px}
+.key{display:flex;gap:18px;justify-content:center;font-size:13px;color:var(--mute);margin-top:4px}
+.key span{display:flex;align-items:center;gap:6px}
+.key i{width:14px;height:8px;border-radius:2px}
+.bars{display:grid;gap:10px}
+.brow{display:grid;grid-template-columns:96px minmax(0,1fr) 40px;gap:10px;align-items:center;font-size:14px}
+.brow .tr{height:8px;border-radius:99px;background:#2b2724;overflow:hidden}
+.brow .tr i{display:block;height:100%;border-radius:99px;background:var(--c,#6b645c)}
+.brow b{font:400 19px var(--fd);text-align:right;white-space:nowrap}
+.brow small{color:var(--mute);font-size:12px;display:block;line-height:1.1}
+.group+.group{margin-top:18px}
+.group h3{font:400 13px var(--f);color:var(--mute);margin:0 0 10px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.pair .n{grid-column:1/-1;font:400 20px var(--fd)}
+.pair h3{font:400 12px var(--f);color:var(--mute);margin:0 0 6px}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<nav class="switch" aria-label="Screen">
+  <button type="button" data-s="journal" aria-pressed="true">Journal</button>
+  <button type="button" data-s="bean" aria-pressed="false">Bean</button>
+  <button type="button" data-s="rebuy" aria-pressed="false">Rebuy</button>
+  <button type="button" data-s="profile" aria-pressed="false">Profile</button>
+</nav>
+<p class="note" id="blurb">Style E carried to every screen. Sample data; tap around.</p>
+<main class="phone" id="app"></main>
+<script>
+{
+const FL={berry:'#e0457b',citrus:'#e0457b','stone fruit':'#e0457b',winey:'#c2ae16',jasmine:'#9b6bd6','tea-like':'#9b6bd6',caramel:'#e39a26',honey:'#e39a26',chocolate:'#a86a45',hazelnut:'#a86a45',toasty:'#8a7563',cinnamon:'#c8553d'};
+const TC=[['acidity','Acidity','#e0457b'],['sweetness','Sweetness','#e39a26'],['body','Body','#cf7d3f'],['bitterness','Bitterness','#b8473d']];
+const BEANS={
+ geo:{name:'Geometry',roaster:'Onyx Coffee Lab',origin:'Ethiopia & Colombia',process:'Washed',roast:'Light',date:'18 Nov',avg:4.6,n:9,rebuy:true,art:'arch',pal:['#f0a9c2','#2340d9','#ffd23f','#ff6b2c'],bag:['berry','chocolate','jasmine'],mine:['berry','jasmine','stone fruit'],taste:{acidity:6.8,sweetness:7.9,body:5.1,bitterness:2.2},buy:'onyxcoffeelab.com'},
+ gesha:{name:'La Palma Gesha',roaster:'Northline Roasters',origin:'Colombia',process:'Washed',roast:'Light',date:'2 Dec',avg:4.8,n:4,rebuy:true,art:'sun',pal:['#0f5c5a','#e8c46a','#f4ead8','#0b2e2d'],bag:['jasmine','stone fruit','tea-like'],mine:['jasmine','tea-like'],taste:{acidity:7.5,sweetness:7,body:4,bitterness:1.5},buy:'northline.example'},
+ guji:{name:'Guji Hambela',roaster:'Field Day Coffee',origin:'Ethiopia',process:'Natural',roast:'Light',date:'25 Nov',avg:4.4,n:6,rebuy:true,art:'waves',pal:['#6b3fa0','#f7a47c','#f3d9c4','#2a1446'],bag:['berry','winey','honey'],mine:['berry','winey'],taste:{acidity:7,sweetness:8,body:6,bitterness:2},buy:'fieldday.example'},
+ sw:{name:'Southern Weather',roaster:'Onyx Coffee Lab',origin:'Colombia & Ethiopia',process:'Blend',roast:'Medium',date:'20 Nov',avg:4.0,n:7,rebuy:true,art:'stripes',pal:['#9bb08f','#f2ead9','#b2472f','#2d3a2a'],bag:['chocolate','caramel','citrus'],mine:['chocolate','caramel'],taste:{acidity:4.5,sweetness:7,body:7,bitterness:3.5},buy:'onyxcoffeelab.com'},
+ decaf:{name:'Huila Decaf',roaster:'Field Day Coffee',origin:'Colombia',process:'Sugarcane decaf',roast:'Medium',date:'14 Nov',avg:3.4,n:5,rebuy:false,art:'dots',pal:['#e7dfd0','#3b3a7a','#d98c5f','#1d1c3a'],bag:['caramel','hazelnut'],mine:['hazelnut','toasty'],taste:{acidity:3,sweetness:5,body:6,bitterness:4},buy:''}
+};
+const ENTRIES=[
+ ['Today',[{type:'Cortado',bean:'geo',place:'Onyx Coffee Lab',time:'8:42',r:4.5,tags:['berry','chocolate','jasmine']}]],
+ ['Yesterday',[{type:'Espresso',bean:'gesha',place:'Home',time:'15:20',r:5,tags:['jasmine','stone fruit','tea-like']},{type:'Espresso',bean:'gesha',place:'Home',time:'7:55',r:4.5,tags:['jasmine','citrus']}]],
+ ['Sun 7 Dec',[{type:'Latte',bean:null,label:'House espresso',place:'Little Fern',time:'11:05',r:3.5,tags:['caramel','toasty']}]],
+ ['Sat 6 Dec',[{type:'Espresso',bean:'guji',place:'Home',time:'9:30',r:4.5,tags:['berry','winey']},{type:'Flat white',bean:'sw',place:'Home',time:'8:10',r:4,tags:['chocolate','caramel']}]],
+ ['Thu 4 Dec',[{type:'Americano',bean:'decaf',place:'Home',time:'19:40',r:3,tags:['hazelnut']}]]
+];
+const st={s:'journal',bean:'geo',sync:true};
+const app=document.getElementById('app');
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function art(b){
+  const [a,c,d,e]=b.pal;let g=`<rect width="100" height="134" fill="${a}"/>`;
+  if(b.art==='arch')g+=`<path d="M-6 134V78a56 56 0 0 1 112 0v56z" fill="${c}"/><path d="M8 134V80a42 42 0 0 1 84 0v54" fill="none" stroke="${a}" stroke-width="1.2" opacity=".5"/><circle cx="50" cy="60" r="17" fill="${d}"/><rect y="112" width="100" height="22" fill="${e}"/><circle cx="76" cy="26" r="4" fill="#15120f"/>`;
+  if(b.art==='sun')g+=[0,1,2,3,4,5].map(i=>`<circle cx="50" cy="86" r="${58-i*9}" fill="${i%2?a:c}" opacity="${1-i*.08}"/>`).join('')+`<circle cx="50" cy="86" r="12" fill="${c}"/><rect y="104" width="100" height="30" fill="${e}"/><rect x="14" y="20" width="72" height="1.2" fill="${d}"/>`;
+  if(b.art==='waves')g+=[0,1,2,3,4].map(i=>`<path d="M0 ${44+i*20} q25 -14 50 0 t50 0 V134 H0z" fill="${[c,b.pal[1],c,d,e][i]}" opacity="${i%2?.85:1}"/>`).join('')+`<circle cx="72" cy="26" r="11" fill="${d}"/>`;
+  if(b.art==='stripes')g+=[0,1,2,3,4,5,6].map(i=>`<rect x="${i*16-4}" y="0" width="8" height="134" fill="${i%2?c:e}" opacity=".9"/>`).join('')+`<rect x="18" y="46" width="64" height="48" rx="2" fill="${c}"/><circle cx="50" cy="70" r="13" fill="${d}"/>`;
+  if(b.art==='dots')g+=Array.from({length:30},(_,i)=>`<circle cx="${10+(i%5)*20}" cy="${12+Math.floor(i/5)*22}" r="${4+(i*7%5)}" fill="${[c,d,e][i%3]}"/>`).join('');
+  return `<svg class="art" viewBox="0 0 100 134" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${g}</svg>`;
+}
+const SP='M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9.2l7.1-.6z';
+const stars=r=>`<span class="stars" aria-label="${r} stars">${[0,1,2,3,4].map(i=>{const f=Math.max(0,Math.min(1,r-i));return `<svg viewBox="0 0 24 24"><path d="${SP}" fill="#2b2724"/>${f?`<path d="${SP}" fill="var(--or)" clip-path="inset(0 ${100-f*100}% 0 0)" style="clip-path:inset(0 ${100-f*100}% 0 0)"/>`:''}</svg>`}).join('')}</span>`;
+const tag=t=>`<span class="tag" style="--c:${FL[t]||'#8f887e'}">${esc(t)}</span>`;
+function radar(series,size){
+  const c=size/2,R=size/2-14,f=n=>n.toFixed(1),ang=i=>-Math.PI/2+i*Math.PI/2;
+  const ring=k=>TC.map((_,i)=>f(c+Math.cos(ang(i))*R*k)+','+f(c+Math.sin(ang(i))*R*k)).join(' ');
+  let out=`<defs>${TC.map(([,,col],i)=>{const q=TC[(i+1)%4][2];return `<linearGradient id="g${size}${i}" gradientUnits="userSpaceOnUse" x1="${f(c+Math.cos(ang(i))*R)}" y1="${f(c+Math.sin(ang(i))*R)}" x2="${f(c+Math.cos(ang(i+1))*R)}" y2="${f(c+Math.sin(ang(i+1))*R)}"><stop offset="0" stop-color="${col}"/><stop offset="1" stop-color="${q}"/></linearGradient>`}).join('')}</defs>`;
+  out+=`<polygon points="${ring(1)}" fill="none" stroke="#ffffff2e"/><polygon points="${ring(.5)}" fill="none" stroke="#ffffff1c"/>`;
+  series.forEach(s=>{
+    const p=TC.map(([k],i)=>[c+Math.cos(ang(i))*R*s.v[k]/10,c+Math.sin(ang(i))*R*s.v[k]/10]);
+    if(s.fill)out+=p.map((a,i)=>{const b=p[(i+1)%4];return `<polygon points="${c},${c} ${f(a[0])},${f(a[1])} ${f(b[0])},${f(b[1])}" fill="url(#g${size}${i})" fill-opacity=".9"/>`}).join('')+`<polygon points="${p.map(a=>f(a[0])+','+f(a[1])).join(' ')}" fill="none" stroke="#f3eee6" stroke-width="1.5" stroke-linejoin="round"/>`+p.map((a,i)=>`<circle cx="${f(a[0])}" cy="${f(a[1])}" r="${size>180?6:5}" fill="${TC[i][2]}" stroke="#110f0e" stroke-width="2"/>`).join('');
+    else out+=`<polygon points="${p.map(a=>f(a[0])+','+f(a[1])).join(' ')}" fill="none" stroke="#f3eee6" stroke-opacity=".55" stroke-width="1.5" stroke-dasharray="4 4" stroke-linejoin="round"/>`;
+  });
+  return `<svg viewBox="0 0 ${size} ${size}" role="img" aria-label="Taste shape">${out}</svg>`;
+}
+const IC={journal:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',beans:'<path d="M7 3h10l2 18H5z"/><path d="M9 8h6"/>',rebuy:'<path d="M4 12a8 8 0 0 1 14-5l2 2"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5l-2-2"/><path d="M4 20v-5h5"/>',profile:'<path d="M12 3l9 9-9 9-9-9z"/><path d="M12 8l4 4-4 4-4-4z"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>'};
+const ico=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
+function nav(cur){return `<nav class="nav" aria-label="App">${[['journal','Journal'],['beans','Beans'],['rebuy','Rebuy'],['profile','Profile'],['settings','Settings']].map(([k,l])=>`<button type="button" data-nav="${k}" ${k===cur?'aria-current="page"':''}>${ico(k)}${l}</button>`).join('')}</nav>`}
+function journal(){
+  return `<div class="bar"><span>Tue 9 Dec</span><span>38 drinks</span></div><h1>Journal</h1>
+  <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><input id="q" placeholder="Search beans, cafés, notes" aria-label="Search"></label>
+  ${st.sync?`<button type="button" class="sync" id="sync"><span><b>Tap to sync</b> · 2 unsynced</span><i></i></button>`:''}
+  <div id="list">${list('')}</div>
+  <button type="button" class="fab"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>Log a drink</button>${nav('journal')}`;
+}
+function list(q){
+  q=q.trim().toLowerCase();
+  const out=ENTRIES.map(([day,es])=>{
+    const m=es.filter(e=>{const b=e.bean&&BEANS[e.bean];return !q||[e.type,e.place,e.label,b&&b.name,b&&b.roaster,...e.tags].join(' ').toLowerCase().includes(q)});
+    if(!m.length)return '';
+    return `<div class="day">${day}</div>`+m.map(e=>{const b=e.bean&&BEANS[e.bean];return `<div class="entry" ${e.bean?`data-bean="${e.bean}" role="button" tabindex="0"`:''}>
+      <div class="thumb ${b?'':'none'}">${b?art(b):'?'}</div>
+      <div><div class="t">${esc(b?b.name:e.label)}</div><div class="m">${esc(e.type)} · ${esc(e.place)}${b&&b.roaster!==e.place?' · '+esc(b.roaster):''}</div><div class="tags">${e.tags.slice(0,3).map(tag).join('')}</div></div>
+      <div class="r">${e.r}<small>${e.time}</small></div></div>`}).join('');
+  }).join('');
+  return out||`<p class="sec mute">Nothing matches “${esc(q)}”.</p>`;
+}
+function bean(){
+  const b=BEANS[st.bean];
+  return `<div class="hero" style="--h:${b.pal[1]}"><div class="pic">${art(b)}</div><button type="button" class="back" data-nav="journal" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="#f3eee6" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></button></div>
+  <div class="bname">${esc(b.name)}</div><p class="sec" style="padding-top:0;padding-bottom:0;color:var(--mute)">${esc(b.roaster)}</p>
+  <div class="facts"><div>Origin<b>${esc(b.origin)}</b></div><div>Process<b>${esc(b.process)}</b></div><div>Roast<b>${esc(b.roast)}</b></div><div>Roasted<b>${esc(b.date)}</b></div></div>
+  <button type="button" class="toggle" id="rebuyT" aria-pressed="${b.rebuy}"><span><b>Would rebuy</b><small>${b.rebuy?'On your rebuy shelf':'Not on your rebuy shelf'}</small></span><span class="sw"></span></button>
+  ${b.buy?`<a class="buy" href="#bean"><span>Where to buy</span><span class="mute">${esc(b.buy)} ↗</span></a>`:''}
+  <section class="sec"><div class="lab">Bag says / you tasted</div><div class="vs"><div><h3>Roaster’s notes</h3><div class="tags">${b.bag.map(tag).join('')}</div></div><div><h3>Your notes</h3><div class="tags">${b.mine.map(tag).join('')}</div></div></div></section>
+  <section class="sec"><div class="lab">Your average taste <span>${b.n} drinks</span></div><div class="tastebox">${radar([{v:b.taste,fill:true}],150)}<div class="legend">${TC.map(([k,l,c])=>`<div><span><i style="--c:${c}"></i>${l}</span><b>${b.taste[k].toFixed(1)}</b></div>`).join('')}</div></div></section>
+  <section class="sec"><div class="lab">Average rating</div><div style="display:flex;align-items:center;gap:12px"><span class="serif" style="font-size:44px;line-height:1">${b.avg.toFixed(1)}</span>${stars(b.avg)}</div></section>
+  <section class="sec" style="padding-bottom:0"><div class="lab">Drinks with this bean</div></section>
+  ${ENTRIES.flatMap(([d,es])=>es.filter(e=>e.bean===st.bean).map(e=>`<div class="entry plain"><div><div class="t">${esc(e.type)}</div><div class="m">${d} · ${esc(e.place)}</div></div><div class="r">${e.r}</div></div>`)).join('')||'<p class="sec mute small">Older drinks appear here.</p>'}
+  ${nav('beans')}`;
+}
+function rebuy(){
+  const bs=Object.entries(BEANS).filter(([,b])=>b.rebuy).sort((x,y)=>y[1].avg-x[1].avg);
+  return `<div class="bar"><span>Sorted by your rating</span><span>${bs.length} beans</span></div><h1>Rebuy</h1>
+  <div class="shelf">${bs.map(([k,b],i)=>`<div class="bag"><div class="pic" data-bean="${k}" role="button" tabindex="0">${art(b)}<span class="rank">${i+1}</span></div><h2>${esc(b.name)}</h2><p>${esc(b.roaster)}</p><div class="row"><span>${b.avg.toFixed(1)}</span><a href="#rebuy">Buy ↗</a></div></div>`).join('')}</div>${nav('rebuy')}`;
+}
+function profile(){
+  const fav={acidity:7.1,sweetness:7.8,body:5,bitterness:2},all={acidity:5.6,sweetness:6.5,body:5.8,bitterness:3.4};
+  const notes=[['berry',14],['chocolate',11],['jasmine',8],['stone fruit',7],['caramel',6]];
+  const grp=(h,rows)=>`<div class="group"><h3>${h}</h3><div class="bars">${rows.map(([l,v,n],i)=>`<div class="brow"><span>${l}<small>${n} drinks</small></span><span class="tr"><i style="width:${v/5*100}%;--c:${i?'#6b645c':'var(--or)'}"></i></span><b>${v.toFixed(1)}</b></div>`).join('')}</div></div>`;
+  return `<div class="bar"><span>Since 1 Oct</span><span>Profile</span></div>
+  <p class="headline">You rate <em>light roast, washed</em> coffees highest, especially as espresso.</p>
+  <div class="stats"><div><b>38</b>drinks</div><div><b>9</b>beans</div><div><b>4.2</b>avg rating</div></div>
+  <section class="sec"><div class="lab">Your taste shape</div><div class="bigradar">${radar([{v:all},{v:fav,fill:true}],220)}<div class="key"><span><i style="background:linear-gradient(90deg,#e0457b,#e39a26)"></i>Your 4★+ drinks</span><span><i style="border:1.5px dashed #f3eee6aa"></i>Everything</span></div></div></section>
+  <section class="sec"><div class="lab">Top flavour notes in your 4★+ drinks</div><div class="bars">${notes.map(([t,n])=>`<div class="brow"><span>${t}</span><span class="tr"><i style="width:${n/14*100}%;--c:${FL[t]}"></i></span><b>${n}</b></div>`).join('')}</div></section>
+  <section class="sec"><div class="lab">What you rate highest</div>
+    ${grp('Roast',[['Light',4.6,21],['Medium',3.8,12],['Medium-dark',3.2,5]])}
+    ${grp('Process',[['Washed',4.5,19],['Natural',4.3,11],['Decaf',3.3,8]])}
+    ${grp('Drink',[['Espresso',4.5,16],['Cortado',4.3,9],['Flat white',4.0,6],['Latte',3.6,7]])}</section>
+  <section class="sec"><div class="lab">Bag vs you</div>${['geo','guji','sw'].map(k=>{const b=BEANS[k];return `<div class="pair"><div class="n">${esc(b.name)}</div><div><h3>Bag says</h3><div class="tags">${b.bag.map(tag).join('')}</div></div><div><h3>You tasted</h3><div class="tags">${b.mine.map(tag).join('')}</div></div></div>`}).join('')}</section>
+  ${nav('profile')}`;
+}
+const VIEWS={journal,bean,rebuy,profile};
+const BL={journal:'Your drinks, newest first. Each row shows its bean’s bag print. Try the search. Sample data.',bean:'One bean, with its bag print as the hero. Flip “Would rebuy” to put it on your shelf. Sample data.',rebuy:'Your shelf of beans to buy again, best-rated first. Tap a bag to open it. Sample data.',profile:'Your tasting profile, with charts in the same taste colours as Log a drink. Sample data.'};
+function show(s){
+  st.s=s;app.innerHTML=VIEWS[s]();document.getElementById('blurb').textContent=BL[s];
+  document.querySelectorAll('.switch button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===s));
+  if(location.hash!=='#'+s)history.replaceState(null,'','#'+s);
+  window.scrollTo(0,0);
+}
+document.querySelector('.switch').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.s)});
+app.addEventListener('click',e=>{
+  const t=e.target.closest('[data-bean],[data-nav],#rebuyT,#sync');if(!t)return;
+  if(t.id==='sync'){st.sync=false;show('journal');return}
+  if(t.id==='rebuyT'){BEANS[st.bean].rebuy=!BEANS[st.bean].rebuy;show('bean');return}
+  if(t.dataset.bean){st.bean=t.dataset.bean;show('bean');return}
+  const n=t.dataset.nav;if(n==='beans'){show('bean')}else if(VIEWS[n])show(n);
+});
+app.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.bean){st.bean=e.target.dataset.bean;show('bean')}});
+app.addEventListener('input',e=>{if(e.target.id==='q')document.getElementById('list').innerHTML=list(e.target.value)});
+const start=()=>{const h=location.hash.slice(1);show(VIEWS[h]?h:'journal')};
+window.addEventListener('hashchange',start);
+start();
+}
+</script>
+</body>
+</html>
