@@ -390,8 +390,10 @@ select.field { width: auto; padding-right: 8px; }
 .sl input[type="range"]:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 6px; }
 
 /* flavour notes picker (tags tinted by family, --fc per tag) */
-.ftags { display: flex; flex-wrap: wrap; gap: 7px; }
+/* rows 8px apart so each chip's 44px hit area (36px chip + 4px above and below) meets the next without overlap */
+.ftags { display: flex; flex-wrap: wrap; gap: 8px 7px; }
 .ftag {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -404,6 +406,7 @@ select.field { width: auto; padding-right: 8px; }
   cursor: pointer;
   transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease);
 }
+.ftag::after { content: ''; position: absolute; inset: -5px -1px; } /* 36px visual (mockup), 44px tap target */
 .ftag i { width: 8px; height: 8px; border-radius: 50%; background: var(--fc); flex: none; }
 .ftag[aria-pressed="true"] {
   background: color-mix(in srgb, var(--fc) 24%, transparent);
