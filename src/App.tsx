@@ -1,40 +1,57 @@
-import { HashRouter, Link, Route, Routes } from 'react-router-dom';
+import { useEffect } from 'react';
+import { HashRouter, Outlet, Route, Routes } from 'react-router-dom';
+import { db } from './db/db';
+import { ensureSeeds } from './db/seeds';
+import './styles/fonts';
+import './styles/tokens.css';
+import './styles/app.css';
 import { SyncProvider } from './sync/SyncProvider';
-import { SyncBanner } from './ui/components/SyncBanner';
+import { BottomNav } from './ui/components/BottomNav';
+import { Journal } from './ui/screens/Journal';
 
-function Home() {
+/** One phone-width column with the fixed bottom bar. */
+function Shell() {
   return (
-    <main>
-      <h1>Espresso Journal</h1>
-      <Link to="/log">Log a drink</Link>
-    </main>
+    <>
+      <main className="phone">
+        <Outlet />
+      </main>
+      <BottomNav />
+    </>
   );
 }
 
-const screen = (title: string) => () => (
-  <main>
+/** Stand-in until the screen's own task builds it. */
+const placeholder = (title: string) => () => (
+  <>
+    <div className="bar" />
     <h1>{title}</h1>
-  </main>
+  </>
 );
 
-const Log = screen('Log a drink');
-const Beans = screen('Beans');
-const Rebuy = screen('Rebuy');
-const Profile = screen('Profile');
-const Settings = screen('Settings');
+const Log = placeholder('Log a drink');
+const Cupboard = placeholder('Cupboard');
+const Fame = placeholder('Hall of Fame');
+const Profile = placeholder('Profile');
+const Settings = placeholder('Settings');
 
 export default function App() {
+  useEffect(() => {
+    ensureSeeds(db).catch((e: unknown) => console.error('Could not seed the journal', e));
+  }, []);
   return (
     <SyncProvider>
       <HashRouter>
-        <SyncBanner />
         <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/log" element={<Log />} />
-          <Route path="/beans" element={<Beans />} />
-          <Route path="/rebuy" element={<Rebuy />} />
-          <Route path="/profile" element={<Profile />} />
-          <Route path="/settings" element={<Settings />} />
+          <Route element={<Shell />}>
+            <Route path="/" element={<Journal />} />
+            <Route path="/log" element={<Log />} />
+            <Route path="/log/:id" element={<Log />} />
+            <Route path="/cupboard" element={<Cupboard />} />
+            <Route path="/fame" element={<Fame />} />
+            <Route path="/profile" element={<Profile />} />
+            <Route path="/settings" element={<Settings />} />
+          </Route>
         </Routes>
       </HashRouter>
     </SyncProvider>
