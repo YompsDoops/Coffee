@@ -15,6 +15,8 @@ import { HallOfFame } from './ui/screens/HallOfFame';
 import { Journal } from './ui/screens/Journal';
 import { LogDrink } from './ui/screens/LogDrink';
 import { Profile } from './ui/screens/Profile';
+import { Settings } from './ui/screens/Settings';
+import { SettingsList } from './ui/screens/SettingsList';
 
 /** One phone-width column with the fixed bottom bar. */
 function Shell() {
@@ -37,16 +39,6 @@ function FullScreen() {
   );
 }
 
-/** Stand-in until the screen's own task builds it. */
-const placeholder = (title: string) => () => (
-  <>
-    <div className="bar" />
-    <h1>{title}</h1>
-  </>
-);
-
-const Settings = placeholder('Settings');
-
 export default function App() {
   useEffect(() => {
     ensureSeeds(db).catch((e: unknown) => console.error('Could not seed the journal', e));
@@ -61,6 +53,7 @@ export default function App() {
             <Route path="/fame" element={<HallOfFame />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/settings" element={<Settings />} />
+            <Route path="/settings/:kind" element={<SettingsList />} />
             <Route path="/beans/:id" element={<BeanDetail />} />
           </Route>
           <Route element={<FullScreen />}>

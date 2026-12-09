@@ -53,7 +53,7 @@ const UNDER_A_TAB = /^\/beans\/[^/]+$/;
 export function BottomNav() {
   const { pathname, state } = useLocation();
   const from = UNDER_A_TAB.test(pathname) ? (state as { tab?: unknown } | null)?.tab : undefined;
-  const current = typeof from === 'string' ? from : pathname;
+  const current = typeof from === 'string' ? from : pathname.startsWith('/settings') ? '/settings' : pathname;
   return (
     <nav className="nav" aria-label="App">
       {DESTINATIONS.map((d) => (
