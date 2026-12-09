@@ -8,6 +8,7 @@ import './styles/app.css';
 import { SyncProvider } from './sync/SyncProvider';
 import { BottomNav } from './ui/components/BottomNav';
 import { Journal } from './ui/screens/Journal';
+import { LogDrink } from './ui/screens/LogDrink';
 
 /** One phone-width column with the fixed bottom bar. */
 function Shell() {
@@ -21,6 +22,15 @@ function Shell() {
   );
 }
 
+/** Full-screen pages (Log a drink): the same column, no bottom bar. */
+function FullScreen() {
+  return (
+    <main className="phone phone--full">
+      <Outlet />
+    </main>
+  );
+}
+
 /** Stand-in until the screen's own task builds it. */
 const placeholder = (title: string) => () => (
   <>
@@ -29,7 +39,6 @@ const placeholder = (title: string) => () => (
   </>
 );
 
-const Log = placeholder('Log a drink');
 const Cupboard = placeholder('Cupboard');
 const Fame = placeholder('Hall of Fame');
 const Profile = placeholder('Profile');
@@ -45,12 +54,14 @@ export default function App() {
         <Routes>
           <Route element={<Shell />}>
             <Route path="/" element={<Journal />} />
-            <Route path="/log" element={<Log />} />
-            <Route path="/log/:id" element={<Log />} />
             <Route path="/cupboard" element={<Cupboard />} />
             <Route path="/fame" element={<Fame />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/settings" element={<Settings />} />
+          </Route>
+          <Route element={<FullScreen />}>
+            <Route path="/log" element={<LogDrink />} />
+            <Route path="/log/:id" element={<LogDrink />} />
           </Route>
         </Routes>
       </HashRouter>

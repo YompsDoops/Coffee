@@ -26,9 +26,12 @@ export function flavourParents(options: OptionRecord[] | undefined): Map<string,
   return map;
 }
 
+/** A flavour family's colour (unknown families use "other"). */
+export const familyColour = (parent?: string) => (parent && FAMILY_COLOUR[parent]) || FAMILY_COLOUR.other;
+
 /** A flavour tag tinted by its family (tokens.css: background colour 22%, text colour 45% + white). */
 export function FlavourTag({ tag, parent }: { tag: string; parent?: string }) {
-  const colour = (parent && FAMILY_COLOUR[parent]) || FAMILY_COLOUR.other;
+  const colour = familyColour(parent);
   return (
     <span className="tag" style={{ '--c': colour } as CSSProperties}>
       {tag}
