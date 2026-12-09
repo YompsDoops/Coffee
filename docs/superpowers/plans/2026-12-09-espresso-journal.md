@@ -2,18 +2,20 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** An installable, offline-first web app (PWA) for logging espresso drinks and beans, with a rebuy list, a "my tasting profile" view, and tap-to-sync backup to the owner's Google Drive.
+**Goal:** An installable, offline-first web app (PWA) for logging espresso drinks and beans, with a cupboard, a Hall of Fame, a bundled drink guide, a "my tasting profile" view, and tap-to-sync backup to the owner's Google Drive.
 
 **Architecture:** A static React single-page app. IndexedDB (via Dexie) is the source of truth on the device; every record carries `updatedAt`/`deletedAt` so a pure last-write-wins merge can reconcile it with a `journal.json` snapshot in an app-created Google Drive folder. Google sign-in is browser-only (Google Identity Services token flow, no backend); when the ~1 h token has expired the UI shows a "Tap to sync" banner. Hosted on GitHub Pages from the owner's own account.
 
 **Tech Stack:** TypeScript, Vite, React 18, react-router-dom (HashRouter), Dexie 4, zod, vite-plugin-pwa, Vitest + @testing-library/react + fake-indexeddb, Playwright (pre-installed Chromium) for one end-to-end smoke test. No chart library (radar chart is hand-written SVG).
 
-**Spec:** `docs/specs/2026-12-09-espresso-journal-design.md` — read it before any task.
+**Spec:** `docs/specs/2026-12-09-espresso-journal-design.md` — read it before any task. **§13 (Revision 1) overrides earlier sections where they conflict.**
+
+**Revision 1 (2026-12-09):** Task 7c added; Tasks 7b, 8–11 and 13 rewritten for spec §13 (bottom bar Journal · Cupboard · Hall of Fame · Profile · Settings; Beans and Rebuy screens dropped).
 
 ## Global Constraints
 
 - Primary device: Samsung Galaxy S21, Chrome, ~360×800 CSS px. Must also work at desktop widths.
-- Single user. No backend, no paid services. Static hosting on GitHub Pages under the **owner's** account; Vite `base: '/espresso-journal/'`; use `HashRouter` (GitHub Pages has no SPA rewrites).
+- Single user. No backend, no paid services. Static hosting on GitHub Pages under the **owner's** account; Vite `base: '/Coffee/'` (repo `YompsDoops/Coffee`, ruling R8); use `HashRouter` (GitHub Pages has no SPA rewrites).
 - Offline-first: logging never waits on network or sign-in.
 - Google scope: exactly `https://www.googleapis.com/auth/drive.file`. Nothing broader.
 - Drive layout: folder `Espresso Journal` in My Drive → `journal.json`, `journal.backup.json`, subfolder `photos/` with `<photoId>.jpg`.
@@ -33,6 +35,9 @@
 3. **A bag photo the browser can't decode or that is huge** (e.g. 12 MP, 6 MB) → the drink/bean still saves; the photo is either resized or skipped with a visible message. Test: Task 3 `resizeImage rejects undecodable file with PhotoError` and `savePhotoFromFile resizes large image under 1200px`.
 4. **Importing a wrong or corrupted backup file** → rejected with a message; existing data untouched. Test: Task 5 `importBackup rejects malformed file and leaves db unchanged`.
 5. **Tasting profile with sparse or unrated data** (2 drinks, all "unknown" process, one group of 2) → empty state / hidden groups, no NaN or divide-by-zero. Test: Task 4 `sparse data yields empty state without NaN`.
+6. **A journal.json written before Revision 1** (no `onHand`, no `favourites`) → still loads; beans default `onHand: false`, favourites empty. Test: Task 7c `snapshot without favourites or onHand loads with defaults`.
+7. **A ranked bean is deleted, or the same favourite is moved on two devices** → the ranking never shows a deleted bean, never shows duplicates, and stays in a stable order. Test: Task 7c `favourites hide deleted beans and keep stable order on equal ranks`.
+8. **A bag with no drinks, no roast date and no roaster's notes** in the cupboard → "not tried yet", no days-since-roast, and still a Try suggestion (never empty, never NaN). Test: Task 7c `cupboard item for an untouched bean`.
 
 ---
 
@@ -55,7 +60,9 @@ espresso-journal/
     db/repo.ts              # all reads/writes used by UI (validation, joins, stats)
     photos/resize.ts        # resizeImage, savePhotoFromFile
     photos/usePhotoUrl.ts   # local blob → object URL, lazy Drive download
-    profile/profile.ts      # computeProfile (pure)
+    profile/profile.ts      # computeProfile (pure), periodStart
+    guide/drinkGuide.ts     # bundled drink guide + suggestDrink (pure)
+    db/collections.ts       # cupboard, best beans, favourites (Revision 1)
     sync/snapshot.ts        # export/apply snapshot, zod schema, migrateSnapshot
     sync/merge.ts           # mergeSnapshots (pure LWW)
     sync/backupFile.ts      # export/import JSON backup with photos
@@ -63,8 +70,8 @@ espresso-journal/
     sync/auth.ts            # Google Identity Services token wrapper
     sync/syncEngine.ts      # runSync orchestration
     sync/SyncProvider.tsx   # React context, triggers, banner state
-    ui/components/          # Stars, Slider, TagPicker, Combo, PhotoInput, SyncBanner, RadarChart, BottomNav
-    ui/screens/             # Journal, LogDrink, Beans, BeanDetail, BeanEdit, Rebuy, Profile, Settings
+    ui/components/          # Stars, Slider, TagPicker, Combo, PhotoInput, SyncBanner, RadarChart, BottomNav, BeanCover, GeneratedPrint
+    ui/screens/             # Journal, LogDrink, Cupboard, HallOfFame, GuideEntry, BeanDetail, BeanEdit, Profile, Settings
   tests/e2e/smoke.spec.ts
 ```
 Unit tests live next to the file they test as `*.test.ts(x)`.
@@ -388,6 +395,74 @@ Unit tests live next to the file they test as `*.test.ts(x)`.
 
 ---
 
+### Task 7c: Revision 1 data — on hand, favourites, drink guide, cupboard and best beans
+
+Not UI; may run before the 7b gate closes.
+
+**Files:**
+- Modify: `src/db/schema.ts`, `src/db/db.ts`, `src/sync/snapshot.ts`, `src/db/repo.ts` (saveBean default), `src/profile/profile.ts`
+- Create: `src/guide/drinkGuide.ts`, `src/db/collections.ts`
+- Test: `src/guide/drinkGuide.test.ts`, `src/db/collections.test.ts`, additions to `src/sync/snapshot.test.ts`, `src/profile/profile.test.ts`
+
+**Interfaces:**
+- Consumes: Task 2 repo and types, Task 4 `SliderAvg`, Task 5 snapshot.
+- Produces (`schema.ts`): `Bean.onHand: boolean`; `export interface Favourite extends Base { drinkType: string; beanId: ID; rank: number }`; `Snapshot.favourites: Favourite[]`; `SYNCED_TABLES` gains `'favourites'` (last). `SCHEMA_VERSION` stays 1.
+- Produces (`db.ts`): Dexie `version(2)` adding `favourites: 'id, updatedAt, beanId'` (version 1 block kept).
+- Produces (`snapshot.ts`): bean `onHand: z.boolean().default(false)`; top-level `favourites: z.array(favourite).default([])`.
+- Produces (`repo.ts`): `saveBean` defaults `onHand` to `false` when the input omits it (BeanInput makes `onHand` optional).
+- Produces (`drinkGuide.ts`):
+  ```ts
+  export type Leaning = Partial<Record<keyof Sliders, 'high' | 'low'>>;
+  export interface GuideDrink { id: string; name: string /* lowercase, matches drinkType option values */;
+    description: string; howTo: string[]; hasMilk: boolean;
+    suits: { roast: RoastLevel[]; process: Process[]; families: string[] /* flavour-tag parents */; leaning: Leaning } }
+  export const DRINK_GUIDE: GuideDrink[];          // >= 25; includes every seeded drink type except 'other'
+  export function findGuideDrink(name: string): GuideDrink | undefined;   // case-insensitive
+  export function suggestDrink(input: { bean: Bean; myAvg: SliderAvg; triedTypes: string[] }): GuideDrink;
+  export async function addGuideDrinkToTypes(db: JournalDB, g: GuideDrink): Promise<OptionRecord>; // no-op returns existing when present
+  ```
+  Must include `cuban cortadito` (families nutty/cocoa, sweet; roast medium…dark; leaning body high), `classic latte` is the seeded `latte`. Content is the builder's; descriptions ≤ 90 chars, how-to 2–4 short steps.
+  **suggestDrink score** (highest wins; ties → guide order): +2 if `bean.roastLevel` in `suits.roast`; +1 if `bean.process` in `suits.process`; +1 per family in `suits.families` whose name or any of its seed sub-tags occurs (case-insensitive) in `bean.roasterNotes`; +1 per leaning met (`high`: avg ≥ 6, `low`: avg ≤ 4; null never meets); −5 if `name` is in `triedTypes`. Always returns a drink.
+- Produces (`collections.ts`):
+  ```ts
+  export interface BestAs { drinkType: string; avg: number; n: number }
+  export interface CupboardItem extends BeanView { daysSinceRoast: number | null; bestAs: BestAs | null; tryNext: GuideDrink }
+  export interface PairStat { drinkType: string; beanId: ID; beanName: string; roasterName: string; avg: number; n: number }
+  export interface FavouriteView extends Favourite { stat: PairStat }
+  listCupboard(db, now?: number): Promise<CupboardItem[]>       // onHand && !deleted; order: most recent drink with bean desc, then name
+  setOnHand(db, beanId: ID, onHand: boolean): Promise<void>
+  setWouldRebuy(db, beanId: ID, v: boolean): Promise<void>
+  listBestBeans(db): Promise<BeanView[]>                         // drinkCount > 0; avg desc, drinkCount desc, name
+  listPairs(db): Promise<PairStat[]>                             // logged (drinkType, beanId) pairs; avg desc
+  listFavourites(db): Promise<FavouriteView[]>                   // rank asc, ties by id; skips deleted favourites and deleted beans
+  addFavourite(db, drinkType: string, beanId: ID): Promise<Favourite>   // rank = last + 1; returns existing if the pair is already ranked
+  moveFavourite(db, id: ID, toIndex: number): Promise<void>      // rank = midpoint of new neighbours (or ±1 at ends); updates only that record
+  removeFavourite(db, id: ID): Promise<void>                     // soft delete
+  ```
+  `bestAs`: group the bean's drinks by drinkType; highest avg, ties → higher n, then name. `daysSinceRoast`: whole days from `roastDate` (local midnight) to `now`; null when absent.
+- Produces (`profile.ts`): `export type Period = '3m'|'6m'|'1y'|'all'`; `export function periodStart(p: Period, now: number): number` (calendar months back via `Date#setMonth`; `'all'` → `-Infinity`). Callers filter `drinks` by `at >= periodStart` before `computeProfile`.
+
+- [ ] **Step 1: Write the failing tests:**
+  - `snapshot without favourites or onHand loads with defaults` — v1 snapshot lacking both → `migrateSnapshot` result has `favourites: []` and each bean `onHand: false`; `exportSnapshot` keys now include `'favourites'` (update the existing key-list test).
+  - `saveBean defaults onHand false; setOnHand puts bean in cupboard` — `listCupboard` empty, then contains it.
+  - `cupboard item for an untouched bean` — no drinks, no roastDate, empty notes → `bestAs null`, `daysSinceRoast null`, `tryNext` defined.
+  - `bestAs picks highest-rated drink type` — latte 5, latte 4, espresso 4 → `{ drinkType: 'latte', avg: 4.5, n: 2 }`.
+  - `daysSinceRoast counts whole days` — roastDate `'2026-12-01'`, now = 2026-12-13 10:00 local → `12`.
+  - `listBestBeans ranks by score then count` — A avg 4.5 n 2, B avg 4.5 n 1, C no drinks → `[A, B]`.
+  - `favourites: add, reorder, remove` — add 3 pairs, `moveFavourite(third, 0)` → order third, first, second and only one record's `updatedAt` changed; `addFavourite` same pair again returns existing id; `removeFavourite` hides it.
+  - `favourites hide deleted beans and keep stable order on equal ranks` — two favourites with equal `rank` list in id order; `deleteBean` on one hides it.
+  - `suggestDrink matches chocolatey medium roast to cuban cortadito` — bean roast `medium`, process `natural`, notes `'milk chocolate, brown sugar'`, myAvg body 7, tried `[]` → `'cuban cortadito'`.
+  - `suggestDrink avoids tried drinks` — same bean, tried `['cuban cortadito']` → not `'cuban cortadito'`.
+  - `guide covers every seeded drink type and has >= 25 entries` — each seeded drinkType except `other` has `findGuideDrink`.
+  - `addGuideDrinkToTypes adds once with hasMilk`.
+  - `periodStart 3m and all` — now 2026-12-09 → 2026-09-09 same time; `'all'` → `-Infinity`.
+- [ ] **Step 2:** `npx vitest run src/guide src/db src/sync src/profile` → new tests FAIL.
+- [ ] **Step 3:** Implement.
+- [ ] **Step 4:** `npx vitest run` → all PASS; `npm run build` OK.
+- [ ] **Step 5:** Commit `feat: cupboard, favourites, drink guide and profile periods`.
+
+---
+
 ### Task 7b: UI design session with the owner (interactive gate)
 
 Not a coding task and not delegated to a subagent: run in the main session with the owner. Use the `frontend-design:frontend-design` skill for direction.
@@ -396,30 +471,31 @@ Not a coding task and not delegated to a subagent: run in the main session with 
 - Create: `docs/design/` (approved mockups as HTML + phone screenshots), `docs/design/DECISIONS.md`, `src/styles/tokens.css`
 
 **Interfaces:**
-- Produces: `src/styles/tokens.css` (colour, type, spacing, radius, shadow, motion variables) and approved mockups for **Log a drink**, **Journal**, **Bean detail**, **Rebuy**, **Profile**, which Tasks 8–12 implement.
+- Produces: `src/styles/tokens.css` (colour, type, spacing, radius, shadow, motion variables, font families incl. the handwriting face) and approved mockups for **Log a drink**, **Journal**, **Cupboard**, **Hall of Fame**, **Bean detail**, **Drink guide entry**, **Profile**, which Tasks 8–12 implement.
 
 - [ ] **Step 1:** Ask the owner for references: apps, roaster websites/packaging (e.g. Onyx) or cafés whose look they like or dislike, light vs dark preference, and how it should feel in the hand at a café.
 - [ ] **Step 2:** Build 2–3 distinct visual directions, each shown as the **Log a drink** screen at 360×800 with real-looking content, as a private page the owner can open **on their S21**. Owner picks one (or a blend).
 - [ ] **Step 3:** Iterate on the chosen direction with the owner — type, colour, density, slider and star feel, tag chips, photo treatment — until they say it's right. Expect several rounds; don't rush this.
-- [ ] **Step 4:** Extend the approved direction to Journal, Bean detail, Rebuy and Profile mockups; owner approves each.
-- [ ] **Step 5:** Write `tokens.css` and `DECISIONS.md` (what was chosen and why, rejected options); commit `design: approved ui direction and tokens`.
+- [ ] **Step 4:** Extend the approved direction to Journal (diary style, handwritten notes, drink photos), Cupboard, Hall of Fame, Bean detail, Drink guide entry and Profile (period filter) mockups, navigated by the bottom bar only; owner approves each.
+- [ ] **Step 5:** Write `tokens.css` and `DECISIONS.md` (what was chosen and why, rejected options, cover rule: bag photo else generated print); commit `design: approved ui direction and tokens`.
 
 ---
 
 ### Task 8: App shell, visual direction and Journal screen
 
 **Files:**
-- Create: `src/styles/app.css`, `src/ui/components/BottomNav.tsx`, `src/ui/components/Stars.tsx`, `src/ui/screens/Journal.tsx`
-- Modify: `src/App.tsx`
-- Test: `src/ui/screens/Journal.test.tsx`, `src/ui/components/Stars.test.tsx`
+- Create: `src/styles/app.css`, `src/styles/fonts.ts`, `src/ui/components/BottomNav.tsx`, `src/ui/components/Stars.tsx`, `src/ui/components/BeanCover.tsx`, `src/ui/components/GeneratedPrint.tsx`, `src/ui/screens/Journal.tsx`
+- Modify: `src/App.tsx`, `package.json` (font packages)
+- Test: `src/ui/screens/Journal.test.tsx`, `src/ui/components/Stars.test.tsx`, `src/ui/components/BeanCover.test.tsx`
 
 **Interfaces:**
 - Consumes: `listDrinks`, `ensureSeeds` (Task 2), `usePhotoUrl` (Task 3), `SyncBanner` (Task 7).
-- Produces: `Stars({ value: number; onChange?: (v: number) => void; size?: 'sm'|'lg' })` — interactive when `onChange` given; tapping left half of a star = x.5. Bottom nav: Journal, Beans, Rebuy, Profile, Settings; floating "+ Log a drink" button on Journal. App calls `ensureSeeds(db)` on startup.
-  Journal row shows: drink type, bean name + roaster (or `unknownBeanLabel` / "Unknown bean"), place, date (e.g. "Tue 9 Dec"), stars, up to 3 tags. Tap → `/log/:id` (edit). Search input filters via `listDrinks({search})`. Empty state copy: **"No drinks yet. Had something great? Log it."**
+- Produces: `Stars({ value: number; onChange?: (v: number) => void; size?: 'sm'|'lg' })` — interactive when `onChange` given; tapping left half of a star = x.5. Bottom nav (fixed): **Journal `/`, Cupboard `/cupboard`, Hall of Fame `/fame`, Profile `/profile`, Settings `/settings`**; no top tab row; floating "Log a drink" button on Journal. App calls `ensureSeeds(db)` on startup. Fonts (Geist, Instrument Serif, the approved handwriting face) are bundled from npm `@fontsource*` packages, never fetched from a CDN.
+  `GeneratedPrint({ seed: string; name: string })` — deterministic art for a bean (same seed → same output) in the approved mockup style. `BeanCover({ bean: Bean; size })` — first bag photo via `usePhotoUrl` when `photoIds.length`, otherwise `GeneratedPrint` (also while the photo is loading or failed).
+  Journal is a diary, per the approved mockup: entries grouped under date headings (e.g. "Tuesday 9 December"); each entry shows drink type, bean name + roaster (or `unknownBeanLabel` / "Unknown bean"), place, time, rating, up to 3 tags, the drink photo when `photoId` is set, and `notes` in the handwriting face when non-empty. Tap → `/log/:id` (edit). Search input filters via `listDrinks({search})`. Empty state copy: **"No drinks yet. Had something great? Log it."**
 
 - [ ] **Step 1:** Read `docs/design/DECISIONS.md` and the approved mockups; import `tokens.css` (from Task 7b — do not change it without the owner).
-- [ ] **Step 2: Write the failing tests:** `Stars: tapping 4th star left half sets 3.5`, `Stars: renders 4.5 as four full and one half`, `Journal: shows empty state`, `Journal: lists drinks newest first with bean and stars`, `Journal: search filters list`.
+- [ ] **Step 2: Write the failing tests:** `Stars: tapping 4th star left half sets 3.5`, `Stars: renders 4.5 as four full and one half`, `BeanCover: shows generated print without photos and photo when present`, `GeneratedPrint: same seed renders identical markup`, `Journal: shows empty state`, `Journal: lists drinks newest first grouped by day`, `Journal: shows notes in handwriting class only when present`, `Journal: search filters list`, `BottomNav: has the five destinations`.
 - [ ] **Step 3:** `npx vitest run src/ui` → FAIL.
 - [ ] **Step 4:** Implement.
 - [ ] **Step 5:** `npx vitest run src/ui` → PASS. Take Playwright screenshots at 360×800 (deviceScaleFactor 2), compare against the approved mockup, and get the owner's OK.
@@ -439,6 +515,8 @@ Not a coding task and not delegated to a subagent: run in the main session with 
   - **"+ New bean" inline:** roaster (Combo over roasters, type to add), bean name, optional bag photo (camera: `accept="image/*" capture="environment"`). Saves bean with defaults `origin ''`, `process 'unknown'`, `roastLevel 'unknown'`, `roasterNotes ''`, `wouldRebuy false`; full details editable later on the bean page.
   - Save disabled until drink type and rating are set. On save → navigate to `/`. Photo failure (`PhotoError`) shows **"Couldn't read that photo — saved without it."** and the drink still saves.
   - Place defaults to `lastUsedPlaceId`; drink type defaults to the last used drink type.
+  - Query prefill: `/log?bean=<id>&type=<drinkType>` (from a guide entry's "Log this") preselects both; an unknown `type` from the guide is added with `addGuideDrinkToTypes` on save.
+  - A bean created inline while the place is Home is saved with `onHand: true`.
 - [ ] **Step 1: Write the failing tests:**
   - `save disabled until drink type and rating chosen`.
   - `logs a cortado at a new cafe with a new bean` — type café "Onyx Coffee Lab", new bean roaster "Onyx" name "Geometry", sliders acidity 6, tag berry, notes, rating 4.5 → `listDrinks` returns one drink with those values and `beanName 'Geometry'`, `roasterName 'Onyx'`.
@@ -447,6 +525,8 @@ Not a coding task and not delegated to a subagent: run in the main session with 
   - `untouched sliders save as null`.
   - `photo failure still saves drink and shows message` (inject failing decoder via props/context).
   - `edit loads existing drink and delete removes it`.
+  - `prefill from guide selects bean and drink type`.
+  - `new bean logged at home goes in the cupboard; at a cafe it does not`.
 - [ ] **Step 2:** `npx vitest run src/ui/screens/LogDrink.test.tsx` → FAIL.
 - [ ] **Step 3:** Implement.
 - [ ] **Step 4:** Same command → PASS. Playwright screenshots at 360×800 compared against the approved mockup; confirm one-handed use (Save reachable, no horizontal scroll); get the owner's OK.
@@ -454,38 +534,40 @@ Not a coding task and not delegated to a subagent: run in the main session with 
 
 ---
 
-### Task 10: Beans, bean detail and rebuy list
+### Task 10: Cupboard, Hall of Fame, drink guide entry and bean pages
 
 **Files:**
-- Create: `src/ui/screens/Beans.tsx`, `src/ui/screens/BeanDetail.tsx`, `src/ui/screens/BeanEdit.tsx`, `src/ui/screens/Rebuy.tsx`
-- Test: `src/ui/screens/Beans.test.tsx`
+- Create: `src/ui/components/RadarChart.tsx` (spec below in Task 11's Interfaces; built here because the bean page uses it), `src/ui/screens/Cupboard.tsx`, `src/ui/screens/HallOfFame.tsx`, `src/ui/screens/GuideEntry.tsx`, `src/ui/screens/BeanDetail.tsx`, `src/ui/screens/BeanEdit.tsx`
+- Test: `src/ui/screens/Cupboard.test.tsx`, `src/ui/screens/HallOfFame.test.tsx`, `src/ui/screens/BeanDetail.test.tsx`
 
 **Interfaces:**
-- Consumes: `listBeans`, `getBeanDetail`, `saveBean`, `deleteBean` (Task 2); `PhotoInput`, `Combo`, `Stars` (Tasks 8–9); `usePhotoUrl`.
-- Produces: routes `/beans`, `/beans/:id`, `/beans/:id/edit`, `/beans/new`, `/rebuy`.
-  - **Beans:** 2-column grid of cards (cover photo or placeholder, name, roaster, avg stars, ♻ rebuy badge). Filters: rebuy only, roaster, origin, process, roast level.
-  - **Bean detail:** photo carousel (all `photoIds`), details, **"Would rebuy"** toggle (saves immediately), where-to-buy link (opens new tab when it's a URL), **"Bag says / You tasted"** two-column block (`roasterNotes` vs `myTopTags`), list of drinks (tap → `/log/:id`), Edit, Delete (confirm: **"Delete this bean? Its N drinks will be kept as 'unknown bean'."**).
-  - **Bean edit:** all `Bean` fields; add/remove bag photos (first = cover).
-  - **Rebuy:** `listBeans({rebuyOnly: true})`, larger cards with cover photo, roaster, avg rating, where-to-buy button. Empty state: **"Flip "Would rebuy" on a bean you loved and it'll show up here."**
-- [ ] **Step 1: Write the failing tests:** `beans grid filters by roast level`, `toggling would rebuy adds bean to rebuy list`, `bean detail shows bag notes beside my tags`, `delete bean keeps drinks as unknown`, `rebuy empty state`.
-- [ ] **Step 2:** `npx vitest run src/ui/screens/Beans.test.tsx` → FAIL.
+- Consumes: Task 7c (`listCupboard`, `setOnHand`, `setWouldRebuy`, `listBestBeans`, `listPairs`, `listFavourites`, `addFavourite`, `moveFavourite`, `removeFavourite`, `findGuideDrink`), Task 2 (`getBeanDetail`, `saveBean`, `deleteBean`), `BeanCover`, `Stars`, `PhotoInput`, `Combo`.
+- Produces: routes `/cupboard`, `/fame`, `/guide/:id`, `/beans/:id`, `/beans/:id/edit`, `/beans/new`.
+  - **Cupboard:** one card per `CupboardItem`: cover, name, roaster, "Roasted N days ago" (when known), **Rebuy** switch (saves immediately), **Best as** `drinkType ★avg (n)` or "Not tried yet", **Try** `tryNext.name` → `/guide/:id?bean=<beanId>`, **Finished** (sets `onHand` false; undo toast). "+ Add a bag" → `/beans/new` (saved with `onHand: true`). Empty state: **"Nothing in the cupboard. Add the bags you have at home."**
+  - **Guide entry:** name, description, how-to steps, "Log this" → `/log?bean=<bean>&type=<name>` (bean param passed through when present).
+  - **Hall of Fame:** two sections. **My ranking** — numbered list of `FavouriteView` (cover, "Drink with Bean", ★avg (n)); drag handle reorders (pointer drag on touch; also Move up/Move down buttons for accessibility) via `moveFavourite`; remove; "+ Add a favourite" opens a picker over `listPairs` not already ranked. **Best beans** — `listBestBeans` with rank, cover, name, roaster, ★avg, drink count, rebuy badge; tap → bean page. Empty states: **"Rank the drinks you can't stop thinking about."** / **"Rate a few drinks and your best beans appear here."**
+  - **Bean detail:** cover hero (photo carousel when several photos, generated print otherwise), facts, **In my cupboard** switch, **Would rebuy** switch, where-to-buy link (new tab when URL), "Bag says / You tasted", average taste, drinks list (tap → `/log/:id`), Edit, Delete (confirm: **"Delete this bean? Its N drinks will be kept as 'unknown bean'."**).
+  - **Bean edit:** all `Bean` fields incl. `onHand`; add/remove bag photos (first = cover).
+- [ ] **Step 1: Write the failing tests:** `cupboard shows best as and try for a bag`, `cupboard rebuy switch saves`, `finished removes bag from cupboard`, `try opens guide entry and log this prefills`, `hall of fame move up reorders my ranking`, `add favourite only offers logged pairs`, `best beans ranked by score`, `bean detail in-my-cupboard switch`, `delete bean keeps drinks as unknown`.
+- [ ] **Step 2:** `npx vitest run src/ui/screens/Cupboard.test.tsx src/ui/screens/HallOfFame.test.tsx src/ui/screens/BeanDetail.test.tsx` → FAIL.
 - [ ] **Step 3:** Implement.
-- [ ] **Step 4:** Same command → PASS; screenshots at 360×800 compared against the approved mockup; get the owner's OK.
-- [ ] **Step 5:** Commit `feat: beans, bean detail and rebuy list`.
+- [ ] **Step 4:** Same command → PASS; screenshots at 360×800 compared against the approved mockups (incl. a drag in progress); get the owner's OK.
+- [ ] **Step 5:** Commit `feat: cupboard, hall of fame, guide and bean pages`.
 
 ---
 
 ### Task 11: My tasting profile screen
 
 **Files:**
-- Create: `src/ui/screens/Profile.tsx`, `src/ui/components/RadarChart.tsx`
+- Create: `src/ui/screens/Profile.tsx` (`RadarChart` comes from Task 10)
 - Test: `src/ui/screens/Profile.test.tsx`
 
 **Interfaces:**
 - Consumes: `computeProfile` (Task 4); raw tables from `db`.
-- Produces: route `/profile`. Sections in order: headline (if any); radar chart of four sliders with two overlays — **"Your favourites (4★+)"** vs **"Everything"** (axes 0–10, null axes drawn at 0 and labelled "–"); top flavour tags as chips with counts; "What you rate highest" — one small list per attribute (origin, process, roast, roaster, drink type) showing key, avg stars, n; "Bag vs you" list. `RadarChart({ series: { label: string; values: SliderAvg; tone: 'primary'|'muted' }[] })` — plain SVG with accessible `<title>` and a text table fallback.
+- Consumes (also): `Period`, `periodStart` (Task 7c).
+- Produces: route `/profile`. A segmented period filter at the top — **3 months · 6 months · 1 year · All time** (default All time) — filters drinks by `at >= periodStart(p, Date.now())` before `computeProfile`; every section below follows it. Sections in order: headline (if any); radar chart of four sliders with two overlays — **"Your favourites (4★+)"** vs **"Everything"** (axes 0–10, null axes drawn at 0 and labelled "–"); top flavour tags as chips with counts; "What you rate highest" — one small list per attribute (origin, process, roast, roaster, drink type) showing key, avg stars, n; "Bag vs you" list. `RadarChart({ series: { label: string; values: SliderAvg; tone: 'primary'|'muted' }[] })` — plain SVG with accessible `<title>` and a text table fallback.
   Empty state (`!enough`): **"Rate at least 5 drinks and your tasting profile will start to appear. (N so far)"**.
-- [ ] **Step 1: Write the failing tests:** `shows empty state with count under 5`, `shows headline and attribute lists with enough data`, `radar chart has accessible title`.
+- [ ] **Step 1: Write the failing tests:** `shows empty state with count under 5`, `shows headline and attribute lists with enough data`, `radar chart has accessible title`, `period filter excludes older drinks` (6 drinks, 2 older than 3 months → 3 months shows the empty state "(4 so far)").
 - [ ] **Step 2:** `npx vitest run src/ui/screens/Profile.test.tsx` → FAIL.
 - [ ] **Step 3:** Implement.
 - [ ] **Step 4:** Same command → PASS; screenshots at 360×800 compared against the approved mockup; get the owner's OK.
@@ -523,12 +605,12 @@ Not a coding task and not delegated to a subagent: run in the main session with 
 **Interfaces:**
 - Consumes: everything.
 - Produces:
-  - `vite-plugin-pwa` with `registerType: 'prompt'` (show **"New version available — Reload"** toast; also used by the `newer-schema` banner), manifest: name **"Espresso Journal"**, short_name **"Espresso"**, `display: 'standalone'`, `start_url`/`scope` `/espresso-journal/`, theme/background colours from tokens. Workbox precaches the app shell; Google endpoints are network-only.
+  - `vite-plugin-pwa` with `registerType: 'prompt'` (show **"New version available — Reload"** toast; also used by the `newer-schema` banner), manifest: name **"Espresso Journal"**, short_name **"Espresso"**, `display: 'standalone'`, `start_url`/`scope` `/Coffee/`, theme/background colours from tokens. Workbox precaches the app shell; Google endpoints are network-only.
   - `deploy.yml`: on push to `main` → `npm ci`, `npm test`, `npm run build` with `VITE_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}`, deploy `dist/` with `actions/upload-pages-artifact` + `actions/deploy-pages`.
-  - `SETUP.md` for a non-developer, numbered, with exact click paths: (1) create GitHub account and repo `espresso-journal`, upload/push code, enable Pages (Source: GitHub Actions); app URL is `https://<username>.github.io/espresso-journal/`. (2) Google Cloud: create project → enable Google Drive API → OAuth consent screen (External, app name, own email, scope `drive.file`, publish to **In production** — no verification needed for this scope; expect the "unverified app" screen once) → Credentials → OAuth client ID (Web application) with authorised JavaScript origin `https://<username>.github.io` → copy client ID. (3) GitHub repo → Settings → Secrets and variables → Actions → Variables → `GOOGLE_CLIENT_ID`; re-run deploy. (4) On the S21: open the URL in Chrome → ⋮ → **Add to Home screen / Install app** → open → Settings → Connect Google Drive. (5) Updating the app later. (6) Never change the repo name or username without exporting a backup first (Drive access is tied to the address).
+  - `SETUP.md` for a non-developer, numbered, with exact click paths: (1) the repo is `YompsDoops/Coffee`; merge to `main`, enable Pages (Source: GitHub Actions); app URL is `https://yompsdoops.github.io/Coffee/`. (2) Google Cloud: create project → enable Google Drive API → OAuth consent screen (External, app name, own email, scope `drive.file`, publish to **In production** — no verification needed for this scope; expect the "unverified app" screen once) → Credentials → OAuth client ID (Web application) with authorised JavaScript origin `https://yompsdoops.github.io` → copy client ID. (3) GitHub repo → Settings → Secrets and variables → Actions → Variables → `GOOGLE_CLIENT_ID`; re-run deploy. (4) On the S21: open the URL in Chrome → ⋮ → **Add to Home screen / Install app** → open → Settings → Connect Google Drive. (5) Updating the app later. (6) Never change the repo name or username without exporting a backup first (Drive access is tied to the address).
 - [ ] **Step 1: Write the failing e2e test** `tests/e2e/smoke.spec.ts` (Playwright, viewport 360×800, against `npm run preview`):
-  - `log a drink offline-first and see it everywhere` — open app, Log a drink → latte, new café "Onyx Coffee Lab", new bean Onyx "Geometry", acidity slider, tag "berry", 4.5 stars, Save → Journal shows the latte; Beans shows Geometry; toggle Would rebuy → Rebuy lists Geometry; Profile shows empty state "(1 so far)".
-  - `manifest and service worker are served` — `/espresso-journal/manifest.webmanifest` 200 with `display: standalone`; `navigator.serviceWorker.ready` resolves.
+  - `log a drink offline-first and see it everywhere` — open app, Log a drink → latte at Home, new bean Onyx "Geometry", acidity slider, tag "berry", notes "jammy", 4.5 stars, Save → Journal shows the latte with the note; Cupboard shows Geometry with "Best as latte"; toggle Rebuy; Hall of Fame Best beans lists Geometry; add "latte with Geometry" to My ranking; Profile shows empty state "(1 so far)".
+  - `manifest and service worker are served` — `/Coffee/manifest.webmanifest` 200 with `display: standalone`; `navigator.serviceWorker.ready` resolves.
 - [ ] **Step 2:** `npx playwright test --trace off` → FAIL.
 - [ ] **Step 3:** Implement PWA config, icons, workflow, `SETUP.md`.
 - [ ] **Step 4:** `npm test && npm run build && npx playwright test --trace off` → all PASS.
