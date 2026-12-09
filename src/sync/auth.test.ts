@@ -65,7 +65,7 @@ describe('google auth', () => {
     expect(auth.signedInBefore()).toBe(true);
   });
 
-  it('rehydrates from storage and signOut revokes and clears but keeps signedInBefore', async () => {
+  it('rehydrates from storage and signOut revokes and clears the token and signedInBefore, also for a fresh Auth', async () => {
     const storage = memStorage();
     const { gis, calls } = fakeGis();
     const a1 = createGoogleAuth('cid', { loadGis: async () => gis, storage, now: () => 0 });
@@ -76,7 +76,10 @@ describe('google auth', () => {
     expect(calls.revoked).toEqual(['tok']);
     expect(a2.getToken()).toBeNull();
     expect(storage.getItem('ej.auth')).toBeNull();
-    expect(a2.signedInBefore()).toBe(true);
+    expect(a2.signedInBefore()).toBe(false);
+    const a3 = createGoogleAuth('cid', { loadGis: async () => gis, storage, now: () => 0 });
+    expect(a3.signedInBefore()).toBe(false);
+    expect(a3.hasValidToken()).toBe(false);
   });
 
   it('rejects when GIS reports an error', async () => {

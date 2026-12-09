@@ -36,7 +36,7 @@ export interface Auth {
    * requested synchronously within this call, before any await.
    */
   requestToken(): Promise<void>;
-  /** Revokes the token (best effort) and clears stored credentials. */
+  /** Revokes the token (best effort) and clears stored credentials, including signedInBefore. */
   signOut(): Promise<void>;
   signedInBefore(): boolean;
 }
@@ -150,6 +150,7 @@ export function createGoogleAuth(
       state = null;
       try {
         storage?.removeItem(AUTH_KEY);
+        storage?.removeItem(SIGNED_IN_KEY); // a later Connect asks for consent again
       } catch {
         /* ignore */
       }

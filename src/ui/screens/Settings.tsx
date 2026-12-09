@@ -49,7 +49,7 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 
 function DriveSection() {
   const { auth, lastResult, lastSyncAt, pending, syncing, syncNow } = useSync();
-  const [disconnected, setDisconnected] = useState(false);
+  const [, rerender] = useState(0); // signOut changes auth state, not React state
   if (!auth.configured) {
     return (
       <Section title="Google Drive">
@@ -57,7 +57,7 @@ function DriveSection() {
       </Section>
     );
   }
-  const connected = !disconnected && (auth.hasValidToken() || auth.signedInBefore());
+  const connected = auth.hasValidToken() || auth.signedInBefore();
   const status = lastResult?.status;
   const error =
     status === 'newer-schema' ? NEWER_SCHEMA_COPY
@@ -67,7 +67,6 @@ function DriveSection() {
   // The tap handler calls syncNow(true) synchronously (no await before it), which opens the Google
   // popup within the gesture; this matters on an installed Android PWA.
   const run = () => {
-    setDisconnected(false);
     void syncNow(true);
   };
   const subParts = [lastSyncedText(lastSyncAt)];
@@ -90,8 +89,7 @@ function DriveSection() {
         <Row
           title="Disconnect" sub="Your journal stays on this phone"
           onClick={() => {
-            setDisconnected(true);
-            void auth.signOut();
+            void auth.signOut().then(() => rerender((n) => n + 1));
           }}
         />
       )}

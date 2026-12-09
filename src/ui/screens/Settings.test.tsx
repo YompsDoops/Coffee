@@ -63,6 +63,22 @@ describe('Settings', () => {
     expect(auth.valid).toBe(false);
   });
 
+  it('after Disconnect, a remounted screen still shows Connect, not Connected', async () => {
+    const auth = fakeAuth({ valid: true });
+    const tree = (
+      <SyncProvider db={db} auth={auth} drive={new FakeDrive()}>
+        <MemoryRouter><Settings /></MemoryRouter>
+      </SyncProvider>
+    );
+    const first = render(tree);
+    fireEvent.click(await screen.findByRole('button', { name: /Disconnect/ }));
+    await screen.findByRole('button', { name: 'Connect' });
+    first.unmount();
+    render(tree);
+    expect(await screen.findByRole('button', { name: 'Connect' })).toBeInTheDocument();
+    expect(screen.queryByText('Connected')).not.toBeInTheDocument();
+  });
+
   it('shows last sync, pending count and the error text', async () => {
     const auth = fakeAuth({ valid: true });
     const drive = new FakeDrive();

@@ -109,6 +109,7 @@ export function fakeAuth(opts: { configured?: boolean; valid?: boolean; signedIn
     },
     signOut: async () => {
       a.valid = false;
+      a.signedIn = false;
     },
   };
   return a;
