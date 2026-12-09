@@ -139,11 +139,11 @@ can add their own tags. Exact seed list is left to the builder.
    ```
    Only drink type and rating are required. Adding a new bean inline should be possible
    with just roaster + name + optional photo; the rest can be filled in later.
-3. **Beans** — grid/list of beans with bag photo, roaster, average rating, rebuy flag.
+3. **Beans** — *(superseded by §13: Best beans in Hall of Fame)* grid/list of beans with bag photo, roaster, average rating, rebuy flag.
    Filter: rebuy only, roaster, origin, process, roast level.
 4. **Bean detail** — photo(s), details, roaster's notes vs. aggregate of owner's tags, all
    drinks with this bean, "would rebuy" toggle, where-to-buy link.
-5. **Rebuy list** — beans with `wouldRebuy`, sorted by average rating; tap through to the
+5. **Rebuy list** — *(superseded by §13: rebuy lives on Cupboard, Bean and Hall of Fame)* beans with `wouldRebuy`, sorted by average rating; tap through to the
    bean (photo + where to buy). Could be a filter preset of Beans; builder's call.
 6. **My tasting profile** — see §9.
 7. **Settings** — Google sign-in/out, sync status & last sync time, manual "Sync now",
@@ -219,3 +219,90 @@ Show an encouraging empty state until there are enough drinks (e.g. < 5 rated).
 - Exact flavour tag seed list, chart library, component structure, test strategy.
 - Whether Rebuy is its own tab or a filter preset of Beans.
 - Hosting provider choice, within "free static HTTPS".
+
+## 13. Revision 1 — Cupboard, Hall of Fame, drink guide (owner approved 2026-12-09)
+
+Came out of the owner's review of the screen mockups. Where this section conflicts with
+§7–§9 or §12, this section wins.
+
+**Why.** The owner wants the app to feel like a real journal, to rank favourites by hand as
+well as by score, and to know what to do with the bags they have at home.
+
+### 13.1 Approaches
+
+| Approach | Trade-off | Decision |
+|---|---|---|
+| **Extend the existing app:** new fields and one new synced table, drink guide bundled as static content | No new services; works offline; guide is fixed per release | **Chosen** |
+| Owner-editable drink guide, synced | More UI to build and maintain for little gain | Rejected |
+| Suggestions from an online coffee catalogue | Needs network, a service, maybe keys; against "no backend" | Rejected |
+
+### 13.2 Navigation
+
+Bottom bar (owner loves it): **Journal · Cupboard · Hall of Fame · Profile · Settings**.
+No top tab row. Bean pages are reached by tapping a bean anywhere. The separate Beans list
+and Rebuy list (§8 items 3 and 5) are dropped: Best beans (13.5) lists every bean, and the
+rebuy switch lives on the Cupboard, the Bean page and as a badge in Hall of Fame.
+
+### 13.3 Pictures (owner decided)
+
+- A bean's cover is the owner's **bag photo** when one exists, otherwise a **generated
+  print** (deterministic art from the bean's id and name, in the style of the approved
+  mockups).
+- Journal entries show the **drink photo** when one exists.
+
+### 13.4 Journal
+
+Feels like a diary: entries grouped under date headings, each entry reads like a page. The
+owner's free-text **notes appear in a handwriting font** when present. All fonts (Geist,
+Instrument Serif, the handwriting face) are bundled with the app so they work offline.
+
+### 13.5 Hall of Fame (replaces Rebuy)
+
+- **My ranking:** the owner's hand-ordered list of favourite **drink + bean pairs**
+  (e.g. "Classic latte with Geometry"), reordered by drag. Pairs are added from pairs the
+  owner has actually logged; each shows its average rating and count for that pair.
+- **Best beans:** every bean with at least one rated drink, ranked by average rating
+  (ties: more drinks first, then name), with the rebuy badge. Purely score-based.
+
+### 13.6 Cupboard (new)
+
+Shows beans marked **on hand**. Each bag shows:
+- cover, name, roaster, days since roast date (if known);
+- the **would-rebuy switch** (same field as the bean page);
+- **Best as:** the drink type with the owner's highest average rating for this bean, with
+  rating and count; "not tried yet" if none;
+- **Try:** a suggestion from the drink guide (13.7). Tapping opens the guide entry; from
+  there "Log this" opens Log a drink with bean and drink type prefilled;
+- **Finished:** takes the bean off the cupboard (history stays).
+
+A bean created while logging a drink at **Home** is on hand by default; any bean can be
+put on or off the cupboard from its page. "What's next" / wish list was considered and
+dropped by the owner.
+
+### 13.7 Drink guide (new, bundled)
+
+About 25 drinks (the existing seed types plus e.g. Cuban cortadito, café con leche,
+piccolo, red eye, affogato, espresso tonic, iced latte, Vietnamese-style, cappuccino
+variants). Each entry: name, one-line description, short how-to, whether it has milk, and
+what kind of bean it suits (roast levels, processes, flavour families, taste leanings).
+
+The **Try** suggestion scores guide drinks against the bean's roast level, process,
+roaster's notes (matched against flavour words) and the owner's average sliders for that
+bean, prefers drinks not yet logged with that bean, and is deterministic (no AI, no
+network). Any guide drink can be added to the owner's drink types.
+
+### 13.8 Profile
+
+A period filter at the top: **3 months · 6 months · 1 year · All time** (default All
+time). Every stat, chart and the headline use only drinks in the period.
+
+### 13.9 Data model changes
+
+No release exists yet, so `SCHEMA_VERSION` stays 1 and no migration is needed; snapshot
+validation must accept the new fields with defaults.
+
+- **Bean:** add `onHand: boolean` (default false).
+- **New synced table `favourites`:** `id`, `drinkType`, `beanId`, `rank` (number; order
+  ascending; fractional values so one move updates one record), plus the usual
+  `createdAt/updatedAt/deletedAt`. Last-write-wins like every other record.
+- **Drink guide:** static module in the app, not stored or synced.
