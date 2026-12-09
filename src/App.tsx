@@ -1,0 +1,37 @@
+import { HashRouter, Link, Route, Routes } from 'react-router-dom';
+
+function Home() {
+  return (
+    <main>
+      <h1>Espresso Journal</h1>
+      <Link to="/log">Log a drink</Link>
+    </main>
+  );
+}
+
+const screen = (title: string) => () => (
+  <main>
+    <h1>{title}</h1>
+  </main>
+);
+
+const Log = screen('Log a drink');
+const Beans = screen('Beans');
+const Rebuy = screen('Rebuy');
+const Profile = screen('Profile');
+const Settings = screen('Settings');
+
+export default function App() {
+  return (
+    <HashRouter>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/log" element={<Log />} />
+        <Route path="/beans" element={<Beans />} />
+        <Route path="/rebuy" element={<Rebuy />} />
+        <Route path="/profile" element={<Profile />} />
+        <Route path="/settings" element={<Settings />} />
+      </Routes>
+    </HashRouter>
+  );
+}
