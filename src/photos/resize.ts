@@ -1,5 +1,6 @@
 import type { JournalDB } from '../db/db';
 import type { PhotoMeta } from '../db/schema';
+import { newId } from '../db/repo';
 
 export class PhotoError extends Error {}
 
@@ -8,6 +9,7 @@ export interface Decoder {
     width: number;
     height: number;
     draw(w: number, h: number, quality: number): Promise<Blob>;
+    close?(): void;
   }>;
 }
 
@@ -17,6 +19,7 @@ export const browserDecoder: Decoder = {
     return {
       width: bmp.width,
       height: bmp.height,
+      close: () => bmp.close(),
       async draw(w, h, quality) {
         if (typeof OffscreenCanvas !== 'undefined') {
           const canvas = new OffscreenCanvas(w, h);
@@ -46,8 +49,9 @@ export async function resizeImage(
   file: Blob,
   decoder: Decoder = browserDecoder,
 ): Promise<{ blob: Blob; width: number; height: number }> {
+  let img: Awaited<ReturnType<Decoder['decode']>> | undefined;
   try {
-    const img = await decoder.decode(file);
+    img = await decoder.decode(file);
     const { width, height } = targetSize(img.width, img.height);
     let blob = await img.draw(width, height, 0.8);
     if (blob.size > 200_000) blob = await img.draw(width, height, 0.6);
@@ -55,6 +59,8 @@ export async function resizeImage(
   } catch (e) {
     if (e instanceof PhotoError) throw e;
     throw new PhotoError(e instanceof Error ? e.message : String(e));
+  } finally {
+    img?.close?.();
   }
 }
 
@@ -62,7 +68,7 @@ export async function savePhotoFromFile(db: JournalDB, file: Blob, decoder?: Dec
   const { blob, width, height } = await resizeImage(file, decoder);
   const now = Date.now();
   const meta: PhotoMeta = {
-    id: crypto.randomUUID(), createdAt: now, updatedAt: now, deletedAt: null,
+    id: newId(), createdAt: now, updatedAt: now, deletedAt: null,
     driveFileId: null, width, height, bytes: blob.size,
   };
   await db.transaction('rw', db.photos, db.photoBlobs, async () => {

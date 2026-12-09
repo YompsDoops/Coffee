@@ -25,6 +25,12 @@ describe('resizeImage', () => {
     expect(r.blob.size).toBe(150_000);
     expect(d.draw.mock.calls.map((c) => c[2])).toEqual([0.8, 0.6]);
   });
+  it('closes the decoded image', async () => {
+    const close = vi.fn();
+    const d: Decoder = { decode: async () => ({ width: 10, height: 10, draw: async () => blobOf(5), close }) };
+    await resizeImage(blobOf(1), d);
+    expect(close).toHaveBeenCalledTimes(1);
+  });
   it('rejects undecodable file with PhotoError', async () => {
     const d: Decoder = { decode: async () => { throw new Error('bad'); } };
     await expect(resizeImage(blobOf(10), d)).rejects.toBeInstanceOf(PhotoError);
@@ -34,10 +40,16 @@ describe('resizeImage', () => {
 describe('savePhotoFromFile', () => {
   it('resizes large image under 1200px', async () => {
     const db = freshDb();
-    const meta = await savePhotoFromFile(db, blobOf(10), fakeDecoder(4032, 3024));
+    const d = fakeDecoder(4032, 3024);
+    const add = vi.spyOn(db.photoBlobs, 'add');
+    const meta = await savePhotoFromFile(db, blobOf(10), d);
+    const drawn = await d.draw.mock.results[0].value;
+    expect(add).toHaveBeenCalledTimes(1);
+    expect(add.mock.calls[0][0]).toEqual({ id: meta.id, blob: drawn });
+    expect(add.mock.calls[0][0].blob).toBe(drawn);
     expect(meta).toMatchObject({ width: 1200, height: 900, driveFileId: null, bytes: 1000, deletedAt: null });
     expect(await db.photos.get(meta.id)).toEqual(meta);
-    expect(await db.photoBlobs.get(meta.id)).toBeDefined(); // fake-indexeddb does not preserve jsdom Blob internals
+    expect((await db.photoBlobs.get(meta.id))?.id).toBe(meta.id);
   });
   it('writes nothing when decoding fails', async () => {
     const db = freshDb();

@@ -20,7 +20,7 @@ export interface DrinkView extends Drink { beanName: string | null; roasterName:
 export interface BeanView extends Bean { roasterName: string; avgRating: number | null; drinkCount: number; coverPhotoId: ID | null }
 export interface BeanFilter { rebuyOnly?: boolean; roasterId?: ID; origin?: string; process?: Process; roastLevel?: RoastLevel }
 
-const newId = () => crypto.randomUUID();
+export const newId = () => crypto.randomUUID();
 const norm = (s: string) => s.trim().toLowerCase();
 
 /** Build a full record from input, keeping createdAt/id when updating. */
