@@ -9,7 +9,7 @@ const DRINK_TYPES: [string, boolean][] = [
   ['americano', false], ['long black', false], ['other', false],
 ];
 const MILKS = ['whole', 'semi-skimmed', 'oat', 'almond', 'soy', 'other'];
-const FLAVOURS: Record<string, string[]> = {
+export const FLAVOURS: Record<string, string[]> = {
   fruity: ['berry', 'citrus', 'stone fruit', 'tropical', 'dried fruit', 'apple/pear', 'grape'],
   floral: ['jasmine', 'rose', 'tea-like'],
   sweet: ['caramel', 'honey', 'brown sugar', 'vanilla', 'maple'],

@@ -1,11 +1,12 @@
-import { computeProfile } from './profile';
+import { describe, expect, it } from 'vitest';
+import { computeProfile, periodStart } from './profile';
 import type { Bean, Drink, Roaster } from '../db/schema';
 
 const base = { createdAt: 0, updatedAt: 0, deletedAt: null };
 const roaster = (id: string, name = 'R'): Roaster => ({ ...base, id, name });
 const bean = (id: string, o: Partial<Bean> = {}): Bean => ({
   ...base, id, roasterId: 'r1', name: 'B' + id, origin: 'Ethiopia', process: 'washed',
-  roastLevel: 'light', roasterNotes: '', photoIds: [], wouldRebuy: true, ...o,
+  roastLevel: 'light', roasterNotes: '', photoIds: [], wouldRebuy: true, onHand: false, ...o,
 });
 let n = 0;
 const drink = (o: Partial<Drink> = {}): Drink => ({
@@ -110,5 +111,14 @@ describe('computeProfile', () => {
     expect(p.enough).toBe(false);
     expect(p.byAttribute.drinkType[0].key).toBe('espresso');
     expect(p.headline).toBeNull();
+  });
+});
+
+describe('periodStart', () => {
+  it('periodStart 3m and all', () => {
+    const now = new Date(2026, 11, 9, 14, 30).getTime();
+    expect(periodStart('3m', now)).toBe(new Date(2026, 8, 9, 14, 30).getTime());
+    expect(periodStart('1y', now)).toBe(new Date(2025, 11, 9, 14, 30).getTime());
+    expect(periodStart('all', now)).toBe(-Infinity);
   });
 });

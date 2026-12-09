@@ -8,7 +8,7 @@ const drink = (over: Partial<Drink> = {}): Drink => ({
   flavourTags: [], notes: '', rating: 3, ...over,
 });
 const snap = (drinks: Drink[], exportedAt = 1): Snapshot => ({
-  schemaVersion: 1, exportedAt, roasters: [], places: [], beans: [], drinks, photos: [], options: [],
+  schemaVersion: 1, exportedAt, roasters: [], places: [], beans: [], drinks, photos: [], options: [], favourites: [],
 });
 
 describe('merge', () => {

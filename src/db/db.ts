@@ -1,6 +1,6 @@
 import Dexie, { type Table } from 'dexie';
 import {
-  SCHEMA_VERSION, type Bean, type Drink, type OptionRecord, type PhotoMeta, type Place, type Roaster,
+  SCHEMA_VERSION, type Bean, type Drink, type Favourite, type OptionRecord, type PhotoMeta, type Place, type Roaster,
 } from './schema';
 
 export interface MetaRow { key: string; value: unknown }
@@ -13,6 +13,7 @@ export class JournalDB extends Dexie {
   drinks!: Table<Drink, string>;
   photos!: Table<PhotoMeta, string>;
   options!: Table<OptionRecord, string>;
+  favourites!: Table<Favourite, string>;
   photoBlobs!: Table<PhotoBlob, string>;
   meta!: Table<MetaRow, string>;
 
@@ -28,6 +29,7 @@ export class JournalDB extends Dexie {
       photoBlobs: 'id',
       meta: 'key',
     });
+    this.version(2).stores({ favourites: 'id, updatedAt, beanId' });
     this.on('populate', (tx) => {
       tx.table('meta').put({ key: 'schemaVersion', value: SCHEMA_VERSION });
     });

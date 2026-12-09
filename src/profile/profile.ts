@@ -104,3 +104,14 @@ export function computeProfile(input: { drinks: Drink[]; beans: Bean[]; roasters
     byAttribute, bagVsYou, headline,
   };
 }
+
+export type Period = '3m' | '6m' | '1y' | 'all';
+const PERIOD_MONTHS = { '3m': 3, '6m': 6, '1y': 12 } as const;
+
+/** Earliest timestamp (ms) included in the period; callers keep drinks with at >= this. */
+export function periodStart(p: Period, now: number): number {
+  if (p === 'all') return -Infinity;
+  const d = new Date(now);
+  d.setMonth(d.getMonth() - PERIOD_MONTHS[p]);
+  return d.getTime();
+}

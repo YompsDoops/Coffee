@@ -15,7 +15,7 @@ export class ValidationError extends Error {
 }
 
 export type DrinkInput = Omit<Drink, keyof Base> & { id?: ID };
-export type BeanInput = Omit<Bean, keyof Base> & { id?: ID };
+export type BeanInput = Omit<Bean, keyof Base | 'onHand'> & { id?: ID; onHand?: boolean };
 export interface DrinkView extends Drink { beanName: string | null; roasterName: string | null; placeName: string }
 export interface BeanView extends Bean { roasterName: string; avgRating: number | null; drinkCount: number; coverPhotoId: ID | null }
 export interface BeanFilter { rebuyOnly?: boolean; roasterId?: ID; origin?: string; process?: Process; roastLevel?: RoastLevel }
@@ -59,7 +59,8 @@ export async function saveBean(db: JournalDB, input: BeanInput): Promise<Bean> {
   if (!input.roasterId) throw new ValidationError('roasterId', 'Roaster is required');
   if (!input.name || !input.name.trim()) throw new ValidationError('name', 'Bean name is required');
   const existing = input.id ? await db.beans.get(input.id) : undefined;
-  const bean = stamp<Bean>(existing, { ...input, name: input.name.trim() });
+  const onHand = input.onHand ?? existing?.onHand ?? false;
+  const bean = stamp<Bean>(existing, { ...input, onHand, name: input.name.trim() });
   await db.beans.put(bean);
   return bean;
 }

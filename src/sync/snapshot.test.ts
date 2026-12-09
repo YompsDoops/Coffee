@@ -37,12 +37,35 @@ describe('migrateSnapshot', () => {
     for (const t of SYNCED_TABLES) expect(await b[t].count()).toBe(snap[t].length);
     expect(sameContent(await exportSnapshot(b), snap)).toBe(true);
   });
+  it('snapshot without favourites or onHand loads with defaults', () => {
+    const bean = {
+      id: 'b', createdAt: 1, updatedAt: 1, deletedAt: null, roasterId: 'r', name: 'B', origin: '', process: 'washed',
+      roastLevel: 'light', roasterNotes: '', photoIds: [], wouldRebuy: false,
+    };
+    const m = migrateSnapshot({
+      schemaVersion: 1, exportedAt: 1, roasters: [], places: [], beans: [bean], drinks: [], photos: [], options: [],
+    });
+    expect(m.favourites).toEqual([]);
+    expect(m.beans[0].onHand).toBe(false);
+  });
+  it('onHand and favourites survive export, migrate and apply', async () => {
+    const a = freshDb();
+    await populate(a);
+    const bean = (await a.beans.toArray())[0];
+    await a.beans.put({ ...bean, onHand: true });
+    await a.favourites.put({ id: 'f1', createdAt: 1, updatedAt: 1, deletedAt: null, drinkType: 'latte', beanId: bean.id, rank: 1 });
+    const migrated = migrateSnapshot(JSON.parse(JSON.stringify(await exportSnapshot(a))));
+    const b = freshDb();
+    await applySnapshot(b, migrated);
+    expect((await b.beans.get(bean.id))?.onHand).toBe(true);
+    expect((await b.favourites.get('f1'))?.rank).toBe(1);
+  });
   it('exportSnapshot never includes blobs or meta', async () => {
     const a = freshDb();
     await populate(a);
     await a.photoBlobs.put({ id: 'x', blob: new Blob(['x']) });
     const snap = await exportSnapshot(a);
-    expect(Object.keys(snap).sort()).toEqual(['beans', 'drinks', 'exportedAt', 'options', 'photos', 'places', 'roasters', 'schemaVersion']);
+    expect(Object.keys(snap).sort()).toEqual(['beans', 'drinks', 'exportedAt', 'favourites', 'options', 'photos', 'places', 'roasters', 'schemaVersion']);
   });
   it('migrateSnapshot rejects newer schema', () => {
     expect(() => migrateSnapshot({ schemaVersion: 2 })).toThrow(NewerSchemaError);

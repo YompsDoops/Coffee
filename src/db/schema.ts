@@ -8,7 +8,7 @@ export type RoastLevel = 'light' | 'medium-light' | 'medium' | 'medium-dark' | '
 export interface Bean extends Base {
   roasterId: ID; name: string; origin: string; process: Process;
   variety?: string; roastLevel: RoastLevel; roastDate?: string /* YYYY-MM-DD */; roasterNotes: string;
-  photoIds: ID[]; wouldRebuy: boolean; whereToBuy?: string; personalNotes?: string;
+  photoIds: ID[]; wouldRebuy: boolean; onHand: boolean; whereToBuy?: string; personalNotes?: string;
 }
 export interface Sliders { acidity: number | null; sweetness: number | null; body: number | null; bitterness: number | null }
 export interface Drink extends Base {
@@ -21,8 +21,9 @@ export interface OptionRecord extends Base {
   kind: 'drinkType' | 'flavourTag' | 'milk'; value: string;
   parent?: string; hasMilk?: boolean; hidden: boolean; order: number;
 }
+export interface Favourite extends Base { drinkType: string; beanId: ID; rank: number }
 export interface Snapshot {
   schemaVersion: number; exportedAt: number; roasters: Roaster[]; places: Place[];
-  beans: Bean[]; drinks: Drink[]; photos: PhotoMeta[]; options: OptionRecord[];
+  beans: Bean[]; drinks: Drink[]; photos: PhotoMeta[]; options: OptionRecord[]; favourites: Favourite[];
 }
-export const SYNCED_TABLES = ['roasters', 'places', 'beans', 'drinks', 'photos', 'options'] as const;
+export const SYNCED_TABLES = ['roasters', 'places', 'beans', 'drinks', 'photos', 'options', 'favourites'] as const;

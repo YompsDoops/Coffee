@@ -30,7 +30,7 @@ const bean = z.object({
   variety: z.string().optional(),
   roastLevel: z.enum(['light', 'medium-light', 'medium', 'medium-dark', 'dark', 'unknown']),
   roastDate: z.string().optional(), roasterNotes: z.string(), photoIds: z.array(z.string()),
-  wouldRebuy: z.boolean(), whereToBuy: z.string().optional(), personalNotes: z.string().optional(),
+  wouldRebuy: z.boolean(), onHand: z.boolean().default(false), whereToBuy: z.string().optional(), personalNotes: z.string().optional(),
 });
 const drink = z.object({
   ...base, at: ts, placeId: z.string(), drinkType: z.string(), beanId: z.string().nullable(),
@@ -47,6 +47,8 @@ const option = z.object({
   parent: z.string().optional(), hasMilk: z.boolean().optional(), hidden: z.boolean(), order: ts,
 });
 
+const favourite = z.object({ ...base, drinkType: z.string(), beanId: z.string(), rank: ts });
+
 export const snapshotSchema = z.object({
   schemaVersion: z.number().int(),
   exportedAt: ts,
@@ -56,6 +58,7 @@ export const snapshotSchema = z.object({
   drinks: z.array(drink),
   photos: z.array(photo),
   options: z.array(option),
+  favourites: z.array(favourite).default([]),
 }) as unknown as z.ZodType<Snapshot>;
 
 /** Upgrade steps keyed by the version they upgrade FROM. v1 is current, so none yet. */
@@ -79,10 +82,10 @@ export function migrateSnapshot(raw: unknown): Snapshot {
 
 export async function exportSnapshot(db: JournalDB, now: number = Date.now()): Promise<Snapshot> {
   return db.transaction('r', SYNCED_TABLES.map((t) => db[t]), async () => {
-    const [roasters, places, beans, drinks, photos, options] = await Promise.all(
+    const [roasters, places, beans, drinks, photos, options, favourites] = await Promise.all(
       SYNCED_TABLES.map((t) => db[t].toArray()),
     );
-    return { schemaVersion: SCHEMA_VERSION, exportedAt: now, roasters, places, beans, drinks, photos, options } as Snapshot;
+    return { schemaVersion: SCHEMA_VERSION, exportedAt: now, roasters, places, beans, drinks, photos, options, favourites } as Snapshot;
   });
 }
 
