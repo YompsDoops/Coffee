@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Espresso Journal directions</title>
-<meta name="claude:search" content="Four visual directions for a phone tasting-journal app, each shown as the same Log a drink screen: a monochrome cupping-sheet look, a dark fast-logging look, and a colourful bag-art look. The fourth blends parts of the other three. Tap the tabs to compare; sliders, flavour tags and star rating work. A mobile app mock-up for an espresso tasting diary.">
+<meta name="claude:search" content="Five visual directions for a phone tasting-journal app, each shown as the same Log a drink screen: a monochrome cupping-sheet look, a dark fast-logging look, and a colourful bag-art look. Two of them blend parts of the others, one refined. Tap the tabs to compare; sliders, flavour tags and star rating work. A mobile app mock-up for an espresso tasting diary.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Inter+Tight:wght@600;700;800&family=Syne:wght@700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Inter:wght@400;500;600;700;800&family=Inter+Tight:wght@600;700;800&family=Syne:wght@700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday tool, judged in the hand at a café table
    IDEA the same Log-a-drink screen dressed three ways: A a roaster's monochrome cupping sheet, B a dark training logbook, C a coffee bag's printed art
@@ -116,12 +116,48 @@ textarea:focus-visible,.chip:focus-visible,.tag:focus-visible,.star:focus-visibl
 .dir-d textarea{border:1.5px solid #f2f3f5;background:transparent;border-radius:14px}
 .dir-d .rate b{font-family:'Syne','Inter',sans-serif}
 .dir-d .save{background:#fffaf3;color:#1b1530;border-radius:22px;font-family:'Syne','Inter',sans-serif;box-shadow:4px 4px 0 #ff6b2c}
+/* E = refined mix: warm espresso-black, Instrument Serif for names and numbers, Geist for the interface, hairlines and tints instead of fills and shadows */
+.dir-e{--page:#0b0a09;--bg:#110f0e;--ink:#f3eee6;--mute:#8f887e;--line:#2b2724;--card:#191614;--acc:#f3eee6;--onacc:#15120f;--r:8px;--rc:14px;--f:'Geist',system-ui,sans-serif;--fd:'Instrument Serif',Georgia,serif;--wd:400;color-scheme:dark}
+.dir-e .phone{border-radius:32px}
+.dir-e .bar{padding:16px 20px 4px}
+.dir-e .bar span{font-size:14px}
+.dir-e h1{font:400 42px/1 var(--fd);letter-spacing:-.01em;margin:8px 20px 20px}
+.dir-e .sec{padding:14px 20px;border-top:0}
+.dir-e .lab{font-size:13px;font-weight:400;color:var(--mute);margin-bottom:10px}
+.dir-e .lab span{color:var(--ink);opacity:.7}
+.dir-e .chip{border:1px solid var(--line);background:transparent;font-weight:400;padding:0 16px}
+.dir-e .chip[aria-pressed=true]{background:var(--ink);color:var(--onacc);border-color:var(--ink);font-weight:500}
+.dir-e .place{font-weight:500}
+.dir-e .place div{font:400 22px/1.1 var(--fd)}
+.dir-e .place small{font:13px/1.5 var(--f);color:var(--mute)}
+.dir-e .bean{grid-template-columns:118px minmax(0,1fr);gap:18px;padding:0;background:transparent;border:0;align-items:end}
+.dir-e .bag{border-radius:10px;box-shadow:0 14px 30px #00000080,0 0 0 1px #ffffff14}
+.dir-e .bean h2{font:400 34px/1 var(--fd);margin:0 0 6px}
+.dir-e .meta{font-size:13px;line-height:1.5;margin-bottom:12px}
+.dir-e .says{font-size:12px}
+.dir-e .n{border:0;border-radius:6px;font-size:12.5px;padding:3px 8px;background:color-mix(in srgb,var(--nc) 22%,transparent);color:color-mix(in srgb,var(--nc) 45%,#fff)}
+.dir-e .taste{grid-template-columns:minmax(0,1fr);gap:6px}
+.dir-e .taste>div{order:2}
+.dir-e .radar{display:block;order:1;width:176px;height:176px;justify-self:center;margin:0 0 4px}
+.dir-e .sl{grid-template-columns:96px minmax(0,1fr) 26px}
+.dir-e .sl label{font-weight:400}
+.dir-e .sl output{font:400 22px/1 var(--fd)}
+.dir-e input[type=range]{--th:6px;--tc:var(--sc);--tt:#2b2724;--kb:22px;--kc:#f3eee6;--kbd:0}
+.dir-e .tag{border-radius:6px;border-color:var(--line);min-height:36px}
+.dir-e .tag[aria-pressed=true]{background:color-mix(in srgb,var(--fc) 24%,transparent);border-color:color-mix(in srgb,var(--fc) 70%,transparent);color:#fff}
+.dir-e .tag[aria-pressed=true] i{background:var(--fc)}
+.dir-e textarea{border:1px solid #3a3531;background:var(--card);border-radius:12px;font-size:16px;line-height:1.5}
+.dir-e textarea:focus-visible{outline:0;border-color:var(--ink)}
+.dir-e .rate b{font:400 34px/1 var(--fd);margin-left:10px}
+.dir-e .foot{padding:14px 20px calc(16px + env(safe-area-inset-bottom))}
+.dir-e .save{background:var(--ink);color:var(--onacc);border-radius:14px;font:500 16px var(--f);min-height:56px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
-<body class="dir-d">
+<body class="dir-e">
 <nav class="switch" aria-label="Design direction">
-  <button type="button" data-d="d" aria-pressed="true">D · Your mix</button>
+  <button type="button" data-d="e" aria-pressed="true">E · Refined</button>
+  <button type="button" data-d="d" aria-pressed="false">D · Your mix</button>
   <button type="button" data-d="a" aria-pressed="false">A · Sheet</button>
   <button type="button" data-d="b" aria-pressed="false">B · Logbook</button>
   <button type="button" data-d="c" aria-pressed="false">C · Bag art</button>
@@ -136,11 +172,14 @@ const TYPES=['Espresso','Ristretto','Cortado','Flat white','Cappuccino','Latte',
 const MILK=['Whole','Oat','Almond'];
 const MILKY=new Set(['Cortado','Flat white','Cappuccino','Latte']);
 const SL=[['acidity','Acidity','#e0457b'],['sweetness','Sweetness','#e39a26'],['body','Body','#cf7d3f'],['bitterness','Bitterness','#b8473d']];
-const BLURB={d:'Your mix: B\u2019s dark shell and buttons, C\u2019s bag art, C\u2019s sliders with B\u2019s chart in their colours, A\u2019s tags, and C from notes to Save. Sample entry; everything is tappable.',a:'Monochrome and confident. Colour only appears when a flavour is picked. Sample entry; everything is tappable.',b:'Dark, fast and data-forward, with a live taste shape beside the sliders. Sample entry; everything is tappable.',c:'Warm and playful. Each bean gets its own bag-art pattern and bold colour. Sample entry; everything is tappable.'};
-const st={d:'d',type:'Cortado',milk:'Whole',s:{acidity:6,sweetness:8,body:5,bitterness:2},tags:new Set(['berry','chocolate','jasmine']),rating:4.5,notes:'Jammy, like strawberry jam. Long, sweet finish.'};
+const BLURB={e:'Your mix, refined: warm espresso-black, a fine serif for names and numbers, quieter buttons, tinted tags, a cleaner bag print. Sample entry; everything is tappable.',d:'Your mix: B\u2019s dark shell and buttons, C\u2019s bag art, C\u2019s sliders with B\u2019s chart in their colours, A\u2019s tags, and C from notes to Save. Sample entry; everything is tappable.',a:'Monochrome and confident. Colour only appears when a flavour is picked. Sample entry; everything is tappable.',b:'Dark, fast and data-forward, with a live taste shape beside the sliders. Sample entry; everything is tappable.',c:'Warm and playful. Each bean gets its own bag-art pattern and bold colour. Sample entry; everything is tappable.'};
+const st={d:'e',type:'Cortado',milk:'Whole',s:{acidity:6,sweetness:8,body:5,bitterness:2},tags:new Set(['berry','chocolate','jasmine']),rating:4.5,notes:'Jammy, like strawberry jam. Long, sweet finish.'};
 const app=document.getElementById('app');
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function bagArt(){
+  if(st.d==='e'){
+    return `<svg viewBox="0 0 100 134" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="100" height="134" fill="#f0a9c2"/><path d="M-6 134V78a56 56 0 0 1 112 0v56z" fill="#2340d9"/><path d="M8 134V80a42 42 0 0 1 84 0v54" fill="none" stroke="#f0a9c2" stroke-width="1.2" opacity=".5"/><path d="M20 134V82a30 30 0 0 1 60 0v52" fill="none" stroke="#f0a9c2" stroke-width="1.2" opacity=".35"/><circle cx="50" cy="60" r="17" fill="#ffd23f"/><rect y="112" width="100" height="22" fill="#ff6b2c"/><circle cx="76" cy="26" r="4" fill="#15120f"/><circle cx="20" cy="40" r="2.2" fill="#15120f"/></svg>`;
+  }
   if(st.d==='c'||st.d==='d'){
     let s=7;const r=()=>(s=s*16807%2147483647)/2147483647;
     const pal=['#2340d9','#ff6b2c','#ff9ec7','#ffd23f','#1b1530'];
@@ -153,7 +192,7 @@ function bagArt(){
   return `<svg viewBox="0 0 100 134" aria-hidden="true"><rect width="100" height="134" fill="${b}"/><path d="M22 18h56l6 108H16z" fill="${f}"/><path d="M22 18l4-8h48l4 8z" fill="${dark?'#4a4f5b':'#2a2a2a'}"/><rect x="30" y="52" width="40" height="3" fill="${l}"/><rect x="34" y="60" width="32" height="2" fill="${l}" opacity=".6"/><rect x="36" y="66" width="28" height="2" fill="${l}" opacity=".6"/></svg>`;
 }
 function radar(){
-  if(st.d==='d'){
+  if(st.d==='d'||st.d==='e'){
     const c=62,R=50,f=n=>n.toFixed(1),pts=SL.map(([k,,col],i)=>{const a=-Math.PI/2+i*Math.PI/2,m=(st.s[k]??0)/10*R;return{x:c+Math.cos(a)*m,y:c+Math.sin(a)*m,ex:c+Math.cos(a)*R,ey:c+Math.sin(a)*R,col,set:st.s[k]!=null}});
     const ring=k=>SL.map((_,i)=>{const a=-Math.PI/2+i*Math.PI/2;return f(c+Math.cos(a)*R*k)+','+f(c+Math.sin(a)*R*k)}).join(' ');
     let defs='',bg='',val='';
@@ -163,14 +202,14 @@ function radar(){
       val+=`<polygon points="${c},${c} ${f(p.x)},${f(p.y)} ${f(q.x)},${f(q.y)}" fill="url(#rg${i})" fill-opacity=".9"/>`;});
     return `<defs>${defs}</defs>${bg}<polygon points="${ring(.5)}" fill="none" stroke="#ffffff22"/><polygon points="${ring(1)}" fill="none" stroke="#ffffff33"/>${val}`
       +`<polygon points="${pts.map(p=>f(p.x)+','+f(p.y)).join(' ')}" fill="none" stroke="#fffaf3" stroke-width="1.5" stroke-linejoin="round" stroke-opacity=".9"/>`
-      +pts.map(p=>p.set?`<circle cx="${f(p.x)}" cy="${f(p.y)}" r="5" fill="${p.col}" stroke="#121316" stroke-width="2"/>`:'').join('');
+      +pts.map(p=>p.set?`<circle cx="${f(p.x)}" cy="${f(p.y)}" r="5" fill="${p.col}" stroke="${st.d==='e'?'#110f0e':'#121316'}" stroke-width="2"/>`:'').join('');
   }
   const c=56,R=46,v=SL.map(([k],i)=>{const a=-Math.PI/2+i*Math.PI/2,m=(st.s[k]??0)/10*R;return[c+Math.cos(a)*m,c+Math.sin(a)*m]});
   const ring=f=>SL.map((_,i)=>{const a=-Math.PI/2+i*Math.PI/2;return(c+Math.cos(a)*R*f).toFixed(1)+','+(c+Math.sin(a)*R*f).toFixed(1)}).join(' ');
   return `<polygon points="${ring(1)}" fill="none" stroke="#2b2e36"/><polygon points="${ring(.5)}" fill="none" stroke="#2b2e36"/><line x1="${c}" y1="${c-R}" x2="${c}" y2="${c+R}" stroke="#2b2e36"/><line x1="${c-R}" y1="${c}" x2="${c+R}" y2="${c}" stroke="#2b2e36"/><polygon points="${v.map(p=>p.map(n=>n.toFixed(1)).join(',')).join(' ')}" fill="#3d8bff55" stroke="#3d8bff" stroke-width="2"/>`;
 }
 function star(i){
-  const fill=Math.max(0,Math.min(1,st.rating-i));const on=st.d==='c'||st.d==='d'?'#ff6b2c':st.d==='b'?'#3d8bff':'#0d0d0d';const off=st.d==='b'||st.d==='d'?'#2b2e36':st.d==='c'?'#efe6da':'#d6d6d1';
+  const fill=Math.max(0,Math.min(1,st.rating-i));const on=st.d==='e'?'#f0883e':st.d==='c'||st.d==='d'?'#ff6b2c':st.d==='b'?'#3d8bff':'#0d0d0d';const off=st.d==='b'||st.d==='d'||st.d==='e'?'#2b2e36':st.d==='c'?'#efe6da':'#d6d6d1';
   const p='M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9.2l7.1-.6z';
   return `<button class="star" type="button" data-i="${i}" aria-label="${i+1} stars"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><clipPath id="h${i}"><rect width="${12*fill*2}" height="24"/></clipPath></defs><path d="${p}" fill="${off}"/><path d="${p}" fill="${on}" clip-path="url(#h${i})"/></svg></button>`;
 }
@@ -178,7 +217,7 @@ const pct=k=>(st.s[k]??0)*10+'%';
 function render(){
   const d=st.d,milky=MILKY.has(st.type);
   app.innerHTML=`
-  <div class="bar"><span>Cancel</span><span>Tue 9 Dec · 8:42</span></div>
+  <div class="bar"><span>${d==='e'?'Close':'Cancel'}</span><span>Tue 9 Dec · 8:42</span></div>
   <h1>${d==='c'?'What did you drink?':'New drink'}</h1>
   <section class="sec"><div class="lab">Drink</div><div class="row">${TYPES.map(t=>`<button type="button" class="chip" data-type="${esc(t)}" aria-pressed="${t===st.type}">${esc(t)}</button>`).join('')}</div></section>
   ${milky?`<section class="sec"><div class="lab">Milk</div><div class="row">${MILK.map(m=>`<button type="button" class="chip" data-milk="${m}" aria-pressed="${m===st.milk}">${m}</button>`).join('')}</div></section>`:''}
@@ -186,16 +225,16 @@ function render(){
   <section class="sec"><div class="lab">Bean <span>Change</span></div>
     <div class="bean"><div class="bag">${bagArt()}</div><div>
       <h2>Geometry</h2><p class="meta">Onyx Coffee Lab · Ethiopia &amp; Colombia · Washed · Light</p>
-      <p class="says">Bag says</p><div class="notes">${[['berry','fruity'],['chocolate','cocoa'],['jasmine','floral']].map(([n,c])=>`<span class="n" style="${d==='c'||d==='d'?'background:'+FL[c]:''}">${n}</span>`).join('')}</div>
+      <p class="says">${d==='e'?'Roaster\u2019s notes':'Bag says'}</p><div class="notes">${[['berry','fruity'],['chocolate','cocoa'],['jasmine','floral']].map(([n,c])=>`<span class="n" style="${d==='e'?'--nc:'+FL[c]:d==='c'||d==='d'?'background:'+FL[c]:''}">${n}</span>`).join('')}</div>
     </div></div></section>
-  <section class="sec"><div class="lab">How it tasted <span>tap a label to clear</span></div>
+  <section class="sec"><div class="lab">${d==='e'?'Taste <span>tap a name to clear</span>':'How it tasted <span>tap a label to clear</span>'}</div>
     <div class="taste"><div>${SL.map(([k,l,c])=>`<div class="sl"><label for="s-${k}">${l}</label><input id="s-${k}" type="range" min="0" max="10" step="1" value="${st.s[k]??0}" data-k="${k}" style="--p:${pct(k)};--sc:${c}"><output id="o-${k}">${st.s[k]??'–'}</output></div>`).join('')}
     <div class="ticks"><span></span><div><span>0</span><span>5</span><span>10</span></div><span></span></div></div>
-    <svg class="radar" id="radar" viewBox="0 0 ${d==='d'?124:112} ${d==='d'?124:112}" role="img" aria-label="Taste shape">${radar()}</svg></div></section>
-  <section class="sec"><div class="lab">Flavours <span>+ add your own</span></div><div class="tags">${TAGS.map(([t,c])=>`<button type="button" class="tag" data-tag="${t}" style="--fc:${FL[c]}" aria-pressed="${st.tags.has(t)}"><i></i>${t}</button>`).join('')}</div></section>
-  <section class="sec"><div class="lab"><label for="notes">In your words</label></div><textarea id="notes">${esc(st.notes)}</textarea></section>
+    <svg class="radar" id="radar" viewBox="0 0 ${d==='d'||d==='e'?124:112} ${d==='d'||d==='e'?124:112}" role="img" aria-label="Taste shape">${radar()}</svg></div></section>
+  <section class="sec"><div class="lab">${d==='e'?'Flavour notes <span>+ Add</span>':'Flavours <span>+ add your own</span>'}</div><div class="tags">${TAGS.map(([t,c])=>`<button type="button" class="tag" data-tag="${t}" style="--fc:${FL[c]}" aria-pressed="${st.tags.has(t)}"><i></i>${t}</button>`).join('')}</div></section>
+  <section class="sec"><div class="lab"><label for="notes">${d==='e'?'Notes':'In your words'}</label></div><textarea id="notes">${esc(st.notes)}</textarea></section>
   <section class="sec"><div class="lab">Rating</div><div class="rate">${[0,1,2,3,4].map(star).join('')}<b id="rv">${st.rating}</b></div></section>
-  <div class="foot"><button class="save" type="button">Save drink</button></div>
+  <div class="foot"><button class="save" type="button">${d==='e'?'Save to journal':'Save drink'}</button></div>
   <div class="toast" id="toast">Saved to your journal</div>`;
 }
 function setDir(d){
@@ -220,7 +259,7 @@ app.addEventListener('input',e=>{
   if(k){st.s[k]=+e.target.value;e.target.style.setProperty('--p',pct(k));document.getElementById('o-'+k).textContent=st.s[k];const rd=document.getElementById('radar');if(rd)rd.innerHTML=radar()}
   if(e.target.id==='notes')st.notes=e.target.value;
 });
-const start=()=>setDir(['a','b','c','d'].includes(location.hash.slice(1))?location.hash.slice(1):'d');
+const start=()=>setDir(['a','b','c','d','e'].includes(location.hash.slice(1))?location.hash.slice(1):'e');
 window.addEventListener('hashchange',start);
 start();
 }
