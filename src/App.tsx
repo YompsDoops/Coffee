@@ -14,6 +14,7 @@ import { GuideEntry } from './ui/screens/GuideEntry';
 import { HallOfFame } from './ui/screens/HallOfFame';
 import { Journal } from './ui/screens/Journal';
 import { LogDrink } from './ui/screens/LogDrink';
+import { Profile } from './ui/screens/Profile';
 
 /** One phone-width column with the fixed bottom bar. */
 function Shell() {
@@ -44,7 +45,6 @@ const placeholder = (title: string) => () => (
   </>
 );
 
-const Profile = placeholder('Profile');
 const Settings = placeholder('Settings');
 
 export default function App() {
