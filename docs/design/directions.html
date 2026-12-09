@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Espresso Journal directions</title>
-<meta name="claude:search" content="Three visual directions for a phone tasting-journal app, each shown as the same Log a drink screen: a monochrome cupping-sheet look, a dark fast-logging look, and a colourful bag-art look. Tap the tabs to compare; sliders, flavour tags and star rating work. A mobile app mock-up for an espresso tasting diary.">
+<meta name="claude:search" content="Four visual directions for a phone tasting-journal app, each shown as the same Log a drink screen: a monochrome cupping-sheet look, a dark fast-logging look, and a colourful bag-art look. The fourth blends parts of the other three. Tap the tabs to compare; sliders, flavour tags and star rating work. A mobile app mock-up for an espresso tasting diary.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Inter+Tight:wght@600;700;800&family=Syne:wght@700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
@@ -22,6 +22,7 @@ button,input,textarea{font:inherit;color:inherit}
 .dir-a{--page:#e9e9e6;--bg:#fff;--ink:#0d0d0d;--mute:#6d6d6a;--line:#e3e3df;--card:#f4f4f1;--acc:#0d0d0d;--onacc:#fff;--r:3px;--rc:4px;--f:'Inter',system-ui,sans-serif;--fd:'Inter Tight','Inter',sans-serif;--wd:800;color-scheme:light}
 .dir-b{--page:#08090b;--bg:#121316;--ink:#f2f3f5;--mute:#8d919a;--line:#262830;--card:#1c1e24;--acc:#3d8bff;--onacc:#fff;--r:12px;--rc:16px;--f:'Inter',system-ui,sans-serif;--fd:'Inter',sans-serif;--wd:800;color-scheme:dark}
 .dir-c{--page:#2340d9;--bg:#fffaf3;--ink:#1b1530;--mute:#6a6380;--line:#ece3d6;--card:#fff;--acc:#2340d9;--onacc:#fff;--r:999px;--rc:22px;--f:'DM Sans',system-ui,sans-serif;--fd:'Syne','DM Sans',sans-serif;--wd:800;color-scheme:light}
+.dir-d{--page:#08090b;--bg:#121316;--ink:#f2f3f5;--mute:#8d919a;--line:#262830;--card:#1c1e24;--acc:#3d8bff;--onacc:#fff;--r:12px;--rc:16px;--f:'Inter',system-ui,sans-serif;--fd:'Inter',sans-serif;--wd:800;color-scheme:dark}
 .switch{position:sticky;top:0;z-index:5;display:flex;gap:6px;padding:10px max(12px,env(safe-area-inset-left));background:var(--page);overflow-x:auto}
 .switch button{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);background:transparent;cursor:pointer;font-weight:600;font-size:14px;color:inherit}
 .dir-c .switch button{color:#fff;border-color:#ffffff66}
@@ -101,12 +102,27 @@ textarea:focus-visible,.chip:focus-visible,.tag:focus-visible,.star:focus-visibl
 .save:active{transform:translateY(1px)}
 .toast{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap}
 .toast.on{opacity:1}
+/* D = the mix: B's dark shell and buttons, C's bag art and sliders with B's chart in C's colours, A's tags, C's notes-to-save */
+.dir-d .sec{border-top:0}
+.dir-d .chip{border-color:transparent}
+.dir-d .bean{border:1px solid var(--line)}
+.dir-d .bean h2{font:800 22px/1.1 'Syne','Inter',sans-serif}
+.dir-d .n{border:0;color:#fff;font-weight:700}
+.dir-d .taste{grid-template-columns:minmax(0,1fr)}
+.dir-d .taste>div{order:2}
+.dir-d input[type=range]{--th:14px;--tc:var(--sc);--tt:#2b2e36;--kb:28px;--kc:#fff;--kbd:3px solid #121316}
+.dir-d .radar{display:block;order:1;width:156px;height:156px;justify-self:center;margin:-4px 0 -6px}
+.dir-d .tag{border-radius:4px;border-color:#3a3d45}
+.dir-d textarea{border:1.5px solid #f2f3f5;background:transparent;border-radius:14px}
+.dir-d .rate b{font-family:'Syne','Inter',sans-serif}
+.dir-d .save{background:#fffaf3;color:#1b1530;border-radius:22px;font-family:'Syne','Inter',sans-serif;box-shadow:4px 4px 0 #ff6b2c}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
-<body class="dir-a">
+<body class="dir-d">
 <nav class="switch" aria-label="Design direction">
-  <button type="button" data-d="a" aria-pressed="true">A · Sheet</button>
+  <button type="button" data-d="d" aria-pressed="true">D · Your mix</button>
+  <button type="button" data-d="a" aria-pressed="false">A · Sheet</button>
   <button type="button" data-d="b" aria-pressed="false">B · Logbook</button>
   <button type="button" data-d="c" aria-pressed="false">C · Bag art</button>
 </nav>
@@ -120,12 +136,12 @@ const TYPES=['Espresso','Ristretto','Cortado','Flat white','Cappuccino','Latte',
 const MILK=['Whole','Oat','Almond'];
 const MILKY=new Set(['Cortado','Flat white','Cappuccino','Latte']);
 const SL=[['acidity','Acidity','#e0457b'],['sweetness','Sweetness','#e39a26'],['body','Body','#8a5a3c'],['bitterness','Bitterness','#6b5848']];
-const BLURB={a:'Monochrome and confident. Colour only appears when a flavour is picked. Sample entry; everything is tappable.',b:'Dark, fast and data-forward, with a live taste shape beside the sliders. Sample entry; everything is tappable.',c:'Warm and playful. Each bean gets its own bag-art pattern and bold colour. Sample entry; everything is tappable.'};
-const st={d:'a',type:'Cortado',milk:'Whole',s:{acidity:6,sweetness:8,body:5,bitterness:2},tags:new Set(['berry','chocolate','jasmine']),rating:4.5,notes:'Jammy, like strawberry jam. Long, sweet finish.'};
+const BLURB={d:'Your mix: B\u2019s dark shell and buttons, C\u2019s bag art, C\u2019s sliders with B\u2019s chart in their colours, A\u2019s tags, and C from notes to Save. Sample entry; everything is tappable.',a:'Monochrome and confident. Colour only appears when a flavour is picked. Sample entry; everything is tappable.',b:'Dark, fast and data-forward, with a live taste shape beside the sliders. Sample entry; everything is tappable.',c:'Warm and playful. Each bean gets its own bag-art pattern and bold colour. Sample entry; everything is tappable.'};
+const st={d:'d',type:'Cortado',milk:'Whole',s:{acidity:6,sweetness:8,body:5,bitterness:2},tags:new Set(['berry','chocolate','jasmine']),rating:4.5,notes:'Jammy, like strawberry jam. Long, sweet finish.'};
 const app=document.getElementById('app');
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function bagArt(){
-  if(st.d==='c'){
+  if(st.d==='c'||st.d==='d'){
     let s=7;const r=()=>(s=s*16807%2147483647)/2147483647;
     const pal=['#2340d9','#ff6b2c','#ff9ec7','#ffd23f','#1b1530'];
     let g='<rect width="100" height="134" fill="#ff9ec7"/><path d="M0 134V70a50 50 0 0 1 100 0v64z" fill="#2340d9"/>';
@@ -137,12 +153,17 @@ function bagArt(){
   return `<svg viewBox="0 0 100 134" aria-hidden="true"><rect width="100" height="134" fill="${b}"/><path d="M22 18h56l6 108H16z" fill="${f}"/><path d="M22 18l4-8h48l4 8z" fill="${dark?'#4a4f5b':'#2a2a2a'}"/><rect x="30" y="52" width="40" height="3" fill="${l}"/><rect x="34" y="60" width="32" height="2" fill="${l}" opacity=".6"/><rect x="36" y="66" width="28" height="2" fill="${l}" opacity=".6"/></svg>`;
 }
 function radar(){
+  if(st.d==='d'){
+    const c=62,R=50,pts=SL.map(([k,,col],i)=>{const a=-Math.PI/2+i*Math.PI/2,m=(st.s[k]??0)/10*R;return{x:c+Math.cos(a)*m,y:c+Math.sin(a)*m,ex:c+Math.cos(a)*R,ey:c+Math.sin(a)*R,col,set:st.s[k]!=null}});
+    const ring=f=>SL.map((_,i)=>{const a=-Math.PI/2+i*Math.PI/2;return(c+Math.cos(a)*R*f).toFixed(1)+','+(c+Math.sin(a)*R*f).toFixed(1)}).join(' ');
+    return `<polygon points="${ring(1)}" fill="none" stroke="#2b2e36"/><polygon points="${ring(.5)}" fill="none" stroke="#2b2e36"/>`+pts.map(p=>`<line x1="${c}" y1="${c}" x2="${p.ex.toFixed(1)}" y2="${p.ey.toFixed(1)}" stroke="${p.col}" stroke-opacity=".35" stroke-width="2"/>`).join('')+`<polygon points="${pts.map(p=>p.x.toFixed(1)+','+p.y.toFixed(1)).join(' ')}" fill="#ffffff1f" stroke="#f2f3f5" stroke-width="2" stroke-linejoin="round"/>`+pts.map(p=>`<line x1="${c}" y1="${c}" x2="${p.x.toFixed(1)}" y2="${p.y.toFixed(1)}" stroke="${p.col}" stroke-width="3" stroke-linecap="round"/>`+(p.set?`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="5" fill="${p.col}" stroke="#121316" stroke-width="2"/>`:'')).join('');
+  }
   const c=56,R=46,v=SL.map(([k],i)=>{const a=-Math.PI/2+i*Math.PI/2,m=(st.s[k]??0)/10*R;return[c+Math.cos(a)*m,c+Math.sin(a)*m]});
   const ring=f=>SL.map((_,i)=>{const a=-Math.PI/2+i*Math.PI/2;return(c+Math.cos(a)*R*f).toFixed(1)+','+(c+Math.sin(a)*R*f).toFixed(1)}).join(' ');
   return `<polygon points="${ring(1)}" fill="none" stroke="#2b2e36"/><polygon points="${ring(.5)}" fill="none" stroke="#2b2e36"/><line x1="${c}" y1="${c-R}" x2="${c}" y2="${c+R}" stroke="#2b2e36"/><line x1="${c-R}" y1="${c}" x2="${c+R}" y2="${c}" stroke="#2b2e36"/><polygon points="${v.map(p=>p.map(n=>n.toFixed(1)).join(',')).join(' ')}" fill="#3d8bff55" stroke="#3d8bff" stroke-width="2"/>`;
 }
 function star(i){
-  const fill=Math.max(0,Math.min(1,st.rating-i));const on=st.d==='c'?'#ff6b2c':st.d==='b'?'#3d8bff':'#0d0d0d';const off=st.d==='b'?'#2b2e36':st.d==='c'?'#efe6da':'#d6d6d1';
+  const fill=Math.max(0,Math.min(1,st.rating-i));const on=st.d==='c'||st.d==='d'?'#ff6b2c':st.d==='b'?'#3d8bff':'#0d0d0d';const off=st.d==='b'||st.d==='d'?'#2b2e36':st.d==='c'?'#efe6da':'#d6d6d1';
   const p='M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9.2l7.1-.6z';
   return `<button class="star" type="button" data-i="${i}" aria-label="${i+1} stars"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><clipPath id="h${i}"><rect width="${12*fill*2}" height="24"/></clipPath></defs><path d="${p}" fill="${off}"/><path d="${p}" fill="${on}" clip-path="url(#h${i})"/></svg></button>`;
 }
@@ -158,12 +179,12 @@ function render(){
   <section class="sec"><div class="lab">Bean <span>Change</span></div>
     <div class="bean"><div class="bag">${bagArt()}</div><div>
       <h2>Geometry</h2><p class="meta">Onyx Coffee Lab · Ethiopia &amp; Colombia · Washed · Light</p>
-      <p class="says">Bag says</p><div class="notes">${[['berry','fruity'],['chocolate','cocoa'],['jasmine','floral']].map(([n,c])=>`<span class="n" style="${d==='c'?'background:'+FL[c]:''}">${n}</span>`).join('')}</div>
+      <p class="says">Bag says</p><div class="notes">${[['berry','fruity'],['chocolate','cocoa'],['jasmine','floral']].map(([n,c])=>`<span class="n" style="${d==='c'||d==='d'?'background:'+FL[c]:''}">${n}</span>`).join('')}</div>
     </div></div></section>
   <section class="sec"><div class="lab">How it tasted <span>tap a label to clear</span></div>
     <div class="taste"><div>${SL.map(([k,l,c])=>`<div class="sl"><label for="s-${k}">${l}</label><input id="s-${k}" type="range" min="0" max="10" step="1" value="${st.s[k]??0}" data-k="${k}" style="--p:${pct(k)};--sc:${c}"><output id="o-${k}">${st.s[k]??'–'}</output></div>`).join('')}
     <div class="ticks"><span></span><div><span>0</span><span>5</span><span>10</span></div><span></span></div></div>
-    <svg class="radar" id="radar" viewBox="0 0 112 112" role="img" aria-label="Taste shape">${radar()}</svg></div></section>
+    <svg class="radar" id="radar" viewBox="0 0 ${d==='d'?124:112} ${d==='d'?124:112}" role="img" aria-label="Taste shape">${radar()}</svg></div></section>
   <section class="sec"><div class="lab">Flavours <span>+ add your own</span></div><div class="tags">${TAGS.map(([t,c])=>`<button type="button" class="tag" data-tag="${t}" style="--fc:${FL[c]}" aria-pressed="${st.tags.has(t)}"><i></i>${t}</button>`).join('')}</div></section>
   <section class="sec"><div class="lab"><label for="notes">In your words</label></div><textarea id="notes">${esc(st.notes)}</textarea></section>
   <section class="sec"><div class="lab">Rating</div><div class="rate">${[0,1,2,3,4].map(star).join('')}<b id="rv">${st.rating}</b></div></section>
@@ -192,7 +213,7 @@ app.addEventListener('input',e=>{
   if(k){st.s[k]=+e.target.value;e.target.style.setProperty('--p',pct(k));document.getElementById('o-'+k).textContent=st.s[k];const rd=document.getElementById('radar');if(rd)rd.innerHTML=radar()}
   if(e.target.id==='notes')st.notes=e.target.value;
 });
-const start=()=>setDir(['a','b','c'].includes(location.hash.slice(1))?location.hash.slice(1):'a');
+const start=()=>setDir(['a','b','c','d'].includes(location.hash.slice(1))?location.hash.slice(1):'d');
 window.addEventListener('hashchange',start);
 start();
 }
